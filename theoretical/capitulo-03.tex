@@ -1,0 +1,203 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\title{Theoretical Exercises Chapter 3: 1, 2, 3, 4}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\noindent Throughout, we use the Riesz representation theorem: if $(V,(\cdot,\cdot)_V)$ is a Hilbert space and $\ell\in V'$, there is a unique $u_\ell\in V$ with $\ell(v)=(u_\ell,v)_V$ for all $v\in V$.
+
+\section*{Exercise 1 -- Riesz representatives in $\mathbb R^n$}
+
+We want two continuous linear functionals on $\mathbb R^n$ and their Riesz representatives, for two different inner products.
+
+\subsection*{1.1 Continuity and the two inner products}
+
+Every linear functional on $\mathbb R^n$ has the form $\ell(\mathbf v)=\mathbf c^\top\mathbf v$ for some $\mathbf c\in\mathbb R^n$. Every such functional is continuous, since $|\ell(\mathbf v)|\le|\mathbf c|\,|\mathbf v|$ by Cauchy--Schwarz, and all norms on $\mathbb R^n$ are equivalent. We consider
+\[
+(\mathbf u,\mathbf v)_I=\mathbf u^\top\mathbf v,
+\qquad
+(\mathbf u,\mathbf v)_M=\mathbf u^\top M\mathbf v,
+\]
+where $M\in\mathbb R^{n\times n}$ is symmetric positive definite. Then $(\cdot,\cdot)_M$ is symmetric and bilinear, and $(\mathbf v,\mathbf v)_M>0$ for $\mathbf v\ne0$. Since $\mathbb R^n$ is finite dimensional, it is complete for both, so both make it a Hilbert space.
+
+\subsection*{1.2 General formula}
+
+We look for $\mathbf u$ with $\mathbf u^\top M\mathbf v=\mathbf c^\top\mathbf v$ for all $\mathbf v$, i.e.\ $M\mathbf u=\mathbf c$ (using $M^\top=M$). Since $M$ is invertible,
+\[
+\boxed{\mathbf u_\ell=M^{-1}\mathbf c}
+\]
+For the Euclidean product ($M=I$), the representative is $\mathbf c$ itself.
+
+\subsection*{1.3 Two concrete examples ($n=2$)}
+
+Take
+\[
+M=\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad M^{-1}=\frac13\begin{pmatrix}2&-1\\-1&2\end{pmatrix},
+\]
+which is SPD (its eigenvalues are $1$ and $3$), and the functionals
+\[
+\ell_1(\mathbf v)=v_1\quad(\mathbf c=(1,0)^\top),\qquad
+\ell_2(\mathbf v)=v_1+v_2\quad(\mathbf c=(1,1)^\top).
+\]
+\[
+\boxed{
+\begin{array}{c|c|c}
+ & (\cdot,\cdot)_I & (\cdot,\cdot)_M\\\hline
+\ell_1(\mathbf v)=v_1 & (1,0)^\top & \tfrac13(2,-1)^\top\\[1mm]
+\ell_2(\mathbf v)=v_1+v_2 & (1,1)^\top & \tfrac13(1,1)^\top
+\end{array}}
+\]
+
+\subsection*{1.4 Verification}
+
+\[
+\tfrac13(2,-1)\,M\,\mathbf v=\tfrac13(3,0)\,\mathbf v=v_1,
+\qquad
+\tfrac13(1,1)\,M\,\mathbf v=\tfrac13(3,3)\,\mathbf v=v_1+v_2 .
+\]
+The same functional has different representatives for different inner products: the representative depends on the geometry of $V$, not only on $\ell$.
+
+\section*{Exercise 2 -- Riesz representatives in the space of polynomials}
+
+Let $V=P_n(-1,1)=\operatorname{span}\{1,x,\dots,x^n\}$, $v(x)=\sum_{k=0}^n a_kx^k$.
+
+\subsection*{2.1 Two inner products, and why $V$ is a Hilbert space}
+
+We use
+\[
+(p,q)_c=\sum_{k=0}^n a_k b_k\quad\Big(p=\sum a_kx^k,\ q=\sum b_kx^k\Big),
+\qquad
+(p,q)_{L^2}=\int_{-1}^1 p\,q\,dx .
+\]
+Both are symmetric and bilinear. For positivity: $(p,p)_c=\sum a_k^2=0$ iff all $a_k=0$, and $(p,p)_{L^2}=\int p^2=0$ iff $p\equiv0$, since a nonzero polynomial has finitely many roots.
+
+\emph{Is it a Hilbert space?} Yes, for both inner products. $V$ has dimension $n+1$, and every finite-dimensional normed space is complete: it is isomorphic to $\mathbb R^{n+1}$, and all norms there are equivalent. For the same reason, every linear functional on $V$ is continuous.
+
+As functionals we take
+\[
+\ell_1(v)=v(0)=a_0,\qquad \ell_2(v)=\int_{-1}^1 v\,dx=\sum_{k\ \mathrm{even}}\frac{2}{k+1}a_k .
+\]
+
+\subsection*{2.2 Representatives for the coefficient inner product}
+
+Since $(u,v)_c=\sum u_ka_k$, the representative of $\ell(v)=\sum c_ka_k$ is the polynomial with coefficients $c_k$:
+\[
+\boxed{u_{\ell_1}(x)=1,\qquad u_{\ell_2}(x)=\sum_{\substack{k=0\\ k\ \mathrm{even}}}^n\frac{2}{k+1}\,x^k}
+\]
+
+\subsection*{2.3 Representatives for the $L^2$ inner product}
+
+For $\ell_2$, simply note $\ell_2(v)=\int_{-1}^1 1\cdot v\,dx=(1,v)_{L^2}$, so
+\[
+\boxed{u_{\ell_2}(x)=1}
+\]
+Interestingly, the roles are reversed compared with 2.2.
+
+For $\ell_1(v)=v(0)$ we use an $L^2$-orthonormal basis of $P_n$, the normalised Legendre polynomials $q_k=\sqrt{\tfrac{2k+1}{2}}\,P_k$, $k=0,\dots,n$. Writing $u=\sum_k\beta_kq_k$, the condition $(u,q_j)_{L^2}=q_j(0)$ gives $\beta_j=q_j(0)$, so
+\[
+\boxed{u_{\ell_1}(x)=\sum_{k=0}^n q_k(0)\,q_k(x)=\sum_{k=0}^n\frac{2k+1}{2}\,P_k(0)\,P_k(x)}
+\]
+Since $P_k(0)=0$ for odd $k$, only the even-degree terms contribute.
+
+\subsection*{2.4 Explicit example: $n=2$}
+
+With $P_0=1$, $P_2=\tfrac12(3x^2-1)$ and $P_2(0)=-\tfrac12$,
+\[
+u_{\ell_1}(x)=\frac12+\frac52\Big(-\frac12\Big)\frac{3x^2-1}{2}
+=\boxed{\frac{9}{8}-\frac{15}{8}x^2}
+\]
+\emph{Verification} for $v=a_0+a_1x+a_2x^2$, using $\int_{-1}^1 x^2=\tfrac23$ and $\int_{-1}^1x^4=\tfrac25$:
+\[
+\int_{-1}^1\Big(\frac98-\frac{15}{8}x^2\Big)v\,dx
+= a_0\Big(\frac94-\frac54\Big)+a_1\cdot0+a_2\Big(\frac34-\frac34\Big)=a_0=v(0).
+\]
+(For $n=0$ or $n=1$, the formula gives $u_{\ell_1}=\tfrac12$.)
+
+\subsection*{2.5 Remark}
+
+As $n\to\infty$, $\|u_{\ell_1}\|_{L^2}^2=\sum_k q_k(0)^2$ diverges. This reflects that $v\mapsto v(0)$ is continuous on each $P_n$ but \emph{not} on $L^2(-1,1)$: it has no Riesz representative there, since $\delta_0\notin L^2$.
+
+\section*{Exercise 3 -- An inner product is a continuous bilinear form}
+
+Let $(\cdot,\cdot)$ be an inner product on $V$ with induced norm $\|\cdot\|$.
+
+\subsection*{3.1 Bilinearity}
+
+By Definition 2.2.2, $(\cdot,\cdot)$ is linear in its first argument. By symmetry,
+\[
+(u,\alpha v+\beta w)=(\alpha v+\beta w,u)=\alpha(v,u)+\beta(w,u)=\alpha(u,v)+\beta(u,w),
+\]
+so it is linear in the second argument too. Hence it is a bilinear form.
+
+\subsection*{3.2 Cauchy--Schwarz inequality}
+
+For $u,v\in V$ and $t\in\mathbb R$, positivity gives
+\[
+0\le(u+tv,u+tv)=\|u\|^2+2t(u,v)+t^2\|v\|^2 .
+\]
+If $v=0$ the inequality below is trivial. Otherwise, this quadratic in $t$ is non-negative, so its discriminant is non-positive: $4(u,v)^2-4\|u\|^2\|v\|^2\le0$. Hence
+\[
+|(u,v)|\le\|u\|\,\|v\| .
+\]
+
+\subsection*{3.3 Continuity}
+
+A bilinear form $a$ is continuous if there is $M\ge0$ with $|a(u,v)|\le M\|u\|\|v\|$. By 3.2 this holds with
+\[
+\boxed{M=1:\qquad |(u,v)|\le\|u\|\,\|v\|\quad\forall\,u,v\in V}
+\]
+Equivalently, the map is jointly continuous. If $u_n\to u$ and $v_n\to v$, then $\|v_n\|$ is bounded and
+\[
+|(u_n,v_n)-(u,v)|\le|(u_n-u,v_n)|+|(u,v_n-v)|\le\|u_n-u\|\,\|v_n\|+\|u\|\,\|v_n-v\|\xrightarrow[n\to\infty]{}0 .
+\]
+
+\section*{Exercise 4 -- A symmetric, continuous and coercive form is an inner product}
+
+Let $(V,\|\cdot\|_V)$ be a normed space and $a:V\times V\to\mathbb R$ a bilinear form which is
+\begin{align*}
+&\text{symmetric: } a(u,v)=a(v,u),\\
+&\text{continuous: } |a(u,v)|\le M\|u\|_V\|v\|_V,\\
+&\text{coercive: } a(v,v)\ge\alpha\|v\|_V^2,\ \alpha>0 .
+\end{align*}
+
+\subsection*{4.1 Checking Definition 2.2.2}
+
+\begin{enumerate}
+  \item \emph{Symmetry:} assumed.
+  \item \emph{Linearity:} $a(\alpha v+\beta w,u)=\alpha a(v,u)+\beta a(w,u)$, because $a$ is bilinear.
+  \item \emph{Positivity:} by coercivity, $a(v,v)\ge\alpha\|v\|_V^2\ge0$. If $a(v,v)=0$, then $\alpha\|v\|_V^2\le0$, so $\|v\|_V=0$ and $v=0$ (as $\alpha>0$ and $\|\cdot\|_V$ is a norm). Conversely, $a(0,0)=0$ by bilinearity.
+\end{enumerate}
+\[
+\boxed{a(\cdot,\cdot)\ \text{is an inner product on } V,\ \text{with induced (energy) norm } \|v\|_a=\sqrt{a(v,v)}}
+\]
+Continuity is not needed for this step. It is needed for the next one.
+
+\subsection*{4.2 Equivalence of $\|\cdot\|_a$ and $\|\cdot\|_V$}
+
+Taking $u=v$ in the continuity bound and using coercivity,
+\[
+\alpha\|v\|_V^2\le a(v,v)\le M\|v\|_V^2,
+\qquad\text{i.e.}\qquad
+\boxed{\sqrt\alpha\,\|v\|_V\le\|v\|_a\le\sqrt M\,\|v\|_V}
+\]
+
+\subsection*{4.3 Convergence}
+
+Let $v_n\to v$ in $V$, i.e.\ $\|v_n-v\|_V\to0$. Applying 4.2 to $v_n-v\in V$,
+\[
+0\le\|v_n-v\|_a\le\sqrt M\,\|v_n-v\|_V\xrightarrow[n\to\infty]{}0 ,
+\]
+so $\|v_n-v\|_a\to0$. The lower bound gives the converse: convergence in the energy norm implies convergence in $\|\cdot\|_V$. Hence both norms define the same convergent sequences, and the same topology on $V$. In particular, if $V$ is a Hilbert space, it is also complete with respect to $\|\cdot\|_a$.
+
+\end{document}

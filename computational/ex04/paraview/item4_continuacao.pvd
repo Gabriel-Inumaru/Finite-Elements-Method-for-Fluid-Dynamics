@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<VTKFile type="Collection" version="0.1" byte_order="LittleEndian">
+<Collection>
+<DataSet timestep="1e-05" file="item4_continuacao/item4_continuacao_0.vtu" />
+<DataSet timestep="0.1" file="item4_continuacao/item4_continuacao_1.vtu" />
+<DataSet timestep="1.0" file="item4_continuacao/item4_continuacao_2.vtu" />
+<DataSet timestep="10.0" file="item4_continuacao/item4_continuacao_3.vtu" />
+<DataSet timestep="100.0" file="item4_continuacao/item4_continuacao_4.vtu" />
+<DataSet timestep="1000.0" file="item4_continuacao/item4_continuacao_5.vtu" />
+</Collection>
+</VTKFile>

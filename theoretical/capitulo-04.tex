@@ -1,0 +1,136 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{amsthm}
+
+\title{Theoretical Exercises Chapter 4: 1}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Exercise 1 -- Equivalence of (DF), (VF) and (EF)}
+
+Let $f\in C([0,1])$, $(v,w)=\int_0^1 v\,w\,dx$,
+\[
+V=\left\{v\in C([0,1]) : v' \text{ is piecewise continuous and bounded},\ v(0)=v(1)=0\right\},
+\]
+$a(v,w)=(v',w')$ and $F(v)=\tfrac12 a(v,v)-(f,v)$. We consider
+\begin{itemize}[leftmargin=3em]
+  \item[(DF)] find $u\in C^2([0,1])$ with $-u''=f$ in $(0,1)$ and $u(0)=u(1)=0$;
+  \item[(VF)] find $u\in V$ with $a(u,v)=(f,v)$ for all $v\in V$;
+  \item[(EF)] find $u\in V$ with $F(u)\le F(v)$ for all $v\in V$.
+\end{itemize}
+
+We prove: (DF) has exactly one solution, (VF) has exactly one solution, (EF) has exactly one solution, and the three solutions coincide. The proof is organised in six steps, 1.1 to 1.6.
+
+Throughout, ``$v'$ piecewise continuous and bounded'' means that there is a partition $0=x_0<x_1<\dots<x_m=1$ such that, on each open interval $(x_{i-1},x_i)$, $v'$ exists, is continuous and has finite one-sided limits at $x_{i-1}$ and $x_i$. In other words, $v$ restricted to $[x_{i-1},x_i]$ is $C^1$. Since $v$ is also continuous on $[0,1]$, the fundamental theorem of calculus on each subinterval, summed up, gives
+\begin{equation}\label{eq:ftc}
+v(x)-v(0)=\int_0^x v'(s)\,ds,\qquad x\in[0,1].
+\end{equation}
+
+\subsection*{1.1 (DF) $\Rightarrow$ (VF)}
+
+Let $u$ solve (DF). Since $u\in C^2([0,1])$ and $u(0)=u(1)=0$, we have $u\in V$. Take $v\in V$ with partition $\{x_i\}$ as above. On each $[x_{i-1},x_i]$ both $u'$ and $v$ are $C^1$, so integration by parts is allowed:
+\[
+\int_{x_{i-1}}^{x_i} (-u'')\,v\,dx
+= -\big[u'v\big]_{x_{i-1}}^{x_i} + \int_{x_{i-1}}^{x_i} u'v'\,dx .
+\]
+Summing over $i$, the boundary terms telescope because $u'v$ is continuous on $[0,1]$. Only the endpoint terms remain:
+\[
+\int_0^1 (-u'')\,v\,dx = -u'(1)v(1)+u'(0)v(0)+\int_0^1 u'v'\,dx = a(u,v),
+\]
+because $v(0)=v(1)=0$. Since $-u''=f$, this reads $a(u,v)=(f,v)$ for all $v\in V$. \[
+\boxed{u \text{ solves (DF)} \ \Longrightarrow\ u \text{ solves (VF)}}
+\]
+
+\subsection*{1.2 (VF) $\Leftrightarrow$ (EF)}
+
+For $u,w\in V$, using the bilinearity and symmetry of $a$,
+\begin{equation}\label{eq:expansion}
+\begin{split}
+F(u+w)&=\tfrac12 a(u,u)+a(u,w)+\tfrac12 a(w,w)-(f,u)-(f,w)\\
+&= F(u)+\big[a(u,w)-(f,w)\big]+\tfrac12 a(w,w).
+\end{split}
+\end{equation}
+
+\emph{(VF) $\Rightarrow$ (EF).} If $u$ solves (VF), the bracket in \eqref{eq:expansion} vanishes for every $w\in V$. Then
+\[
+F(u+w)=F(u)+\tfrac12\int_0^1 (w')^2\,dx\ \ge\ F(u).
+\]
+Any $v\in V$ can be written as $v=u+w$ with $w=v-u\in V$, because $V$ is a vector space. Hence $F(u)\le F(v)$ for all $v\in V$.
+
+\emph{(EF) $\Rightarrow$ (VF).} Let $u$ solve (EF) and fix $w\in V$. For $t\in\mathbb{R}$ we have $u+tw\in V$, and by \eqref{eq:expansion}
+\[
+g(t):=F(u+tw)=F(u)+t\big[a(u,w)-(f,w)\big]+\tfrac{t^2}{2}a(w,w).
+\]
+The function $g$ is a polynomial in $t$ with a global minimum at $t=0$, so
+\[
+0=g'(0)=a(u,w)-(f,w).
+\]
+As $w\in V$ is arbitrary, $u$ solves (VF). Therefore
+\[
+\boxed{u \text{ solves (VF)} \iff u \text{ solves (EF)}}
+\]
+
+\subsection*{1.3 (VF) has at most one solution}
+
+Let $u_1,u_2\in V$ both solve (VF) and set $w=u_1-u_2\in V$. Subtracting the two equations gives $a(w,v)=0$ for all $v\in V$. Choosing $v=w$,
+\[
+\int_0^1 (w')^2\,dx = 0 .
+\]
+On each subinterval $(x_{i-1},x_i)$, $(w')^2$ is continuous and non-negative with zero integral, so $w'=0$ there. Hence $w'=0$ except possibly at the finitely many points $x_i$, and \eqref{eq:ftc} gives $w(x)=w(0)+\int_0^x w'\,ds = 0$ for all $x$. Therefore
+\[
+\boxed{u_1=u_2}
+\]
+
+\subsection*{1.4 (DF) has a solution}
+
+Define
+\begin{equation}\label{eq:green}
+u(x)= -\int_0^x (x-s)\,f(s)\,ds + x\int_0^1 (1-s)\,f(s)\,ds,\qquad x\in[0,1].
+\end{equation}
+Since $f$ is continuous, the Leibniz rule gives
+\[
+u'(x)=-\int_0^x f(s)\,ds+\int_0^1(1-s)f(s)\,ds,\qquad u''(x)=-f(x).
+\]
+So $u\in C^2([0,1])$ and $-u''=f$. Moreover $u(0)=0$ and
+\[
+u(1)=-\int_0^1(1-s)f(s)\,ds+\int_0^1(1-s)f(s)\,ds=0 .
+\]
+Thus
+\[
+\boxed{u(x)= -\int_0^x (x-s)\,f(s)\,ds + x\int_0^1 (1-s)\,f(s)\,ds \ \text{ solves (DF)}}
+\] Equivalently, $u(x)=\int_0^1 G(x,s)f(s)\,ds$ with the Green's function $G(x,s)=x(1-s)$ for $x\le s$ and $G(x,s)=s(1-x)$ for $s\le x$.
+
+\subsection*{1.5 (VF) $\Rightarrow$ (DF)}
+
+Let $u\in V$ solve (VF), and let $\tilde u$ be the solution of (DF) from 1.4. By 1.1, $\tilde u$ also solves (VF). By 1.3, $u=\tilde u$. Therefore
+\[
+\boxed{u \text{ solves (VF)} \ \Longrightarrow\ u\in C^2([0,1]) \text{ solves (DF)}}
+\]
+
+This argument avoids proving regularity of $u$ directly. A solution of (VF) is a priori only in $V$, but uniqueness forces it to coincide with the classical solution.
+
+\subsection*{1.6 Conclusion}
+
+\begin{itemize}
+  \item \textbf{Equivalence.} Sections 1.1, 1.2 and 1.5 give
+  \[
+  u \text{ solves (DF)} \iff u \text{ solves (VF)} \iff u \text{ solves (EF)}.
+  \]
+  \item \textbf{Existence.} By 1.4, (DF) has a solution $u$, given by \eqref{eq:green}. By the equivalence, the same $u$ solves (VF) and (EF).
+  \item \textbf{Uniqueness.} By 1.3, (VF) has at most one solution. If (DF) or (EF) had two different solutions, both would solve (VF) by the equivalence, which is impossible.
+\end{itemize}
+Hence each of the three problems has exactly one solution, and it is the same function $u$ given by \eqref{eq:green}. \hfill$\blacksquare$
+
+\paragraph{Remark.} The space $V$ is not complete with respect to the norm $\|v'\|_{L^2}$, so the Riesz/Lax--Milgram theorems cannot be applied directly in $V$. This is why existence was obtained from the explicit formula \eqref{eq:green} rather than from an abstract argument. In $H^1_0(0,1)$, the completion of $V$, Lax--Milgram would give existence for (VF) even when $f$ is only in $L^2(0,1)$.
+
+\end{document}

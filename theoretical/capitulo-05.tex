@@ -1,0 +1,106 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\title{Theoretical Exercises Chapter 5: 1, 2}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Exercise 1 -- A positive definite matrix is invertible}
+
+Let $A\in\mathbb R^{n\times n}$ be positive definite:
+\[
+\mathbf v^\top A\mathbf v>0\qquad\forall\,\mathbf v\in\mathbb R^n,\ \mathbf v\neq\mathbf 0 .
+\]
+We want to show that $A$ is invertible.
+
+\subsection*{1.1 The kernel of $A$ is trivial}
+
+Let $\mathbf v\in\ker A$, i.e.\ $A\mathbf v=\mathbf 0$. Then
+\[
+\mathbf v^\top A\mathbf v=\mathbf v^\top\mathbf 0=0 .
+\]
+If $\mathbf v\ne\mathbf 0$, positive definiteness would give $\mathbf v^\top A\mathbf v>0$, a contradiction. Hence $\mathbf v=\mathbf 0$ and
+\[
+\boxed{\ker A=\{\mathbf 0\}}
+\]
+
+\subsection*{1.2 Injective implies invertible for square matrices}
+
+By the rank--nullity theorem, $\operatorname{rank}A=n-\dim\ker A=n$. So $A:\mathbb R^n\to\mathbb R^n$ is also surjective, hence bijective, and
+\[
+\boxed{A \text{ is invertible}}
+\]
+Equivalently, $\det A\neq0$: the columns of $A$ are linearly independent, since $A\mathbf v=\sum_j v_j\mathbf a_j=\mathbf 0$ forces $\mathbf v=\mathbf 0$.
+
+\subsection*{1.3 Relevance to the Galerkin method}
+
+Symmetry of $A$ is not required. For a coercive bilinear form $a$ and a basis $\{\phi_j\}$ of $V_h$, the stiffness matrix $A_{ij}=a(\phi_j,\phi_i)$ satisfies, for $\mathbf v\ne\mathbf 0$ and $v_h=\sum_jv_j\phi_j\neq0$,
+\[
+\mathbf v^\top A\mathbf v=a(v_h,v_h)\ge\alpha\|v_h\|_V^2>0 .
+\]
+So $A$ is positive definite, and by this exercise the discrete problem $A\mathbf u=\mathbf b$ has a unique solution.
+
+\section*{Exercise 2 -- Continuity and coercivity constants in the energy norm}
+
+Let $a:V\times V\to\mathbb R$ be symmetric, continuous (constant $M$) and coercive (constant $\alpha$). As shown in Chapter 3, Exercise 4, $a$ is an inner product on $V$, with energy norm
+\[
+\|v\|_a=\sqrt{a(v,v)} .
+\]
+We want to explain why, measured in $\|\cdot\|_a$, both constants are equal to $1$.
+
+\subsection*{2.1 Coercivity constant}
+
+By the definition of the energy norm,
+\[
+a(v,v)=\|v\|_a^2\qquad\forall\,v\in V,
+\]
+so the coercivity inequality $a(v,v)\ge\alpha_a\|v\|_a^2$ holds with equality for
+\[
+\boxed{\alpha_a=1}
+\]
+and no larger constant works (take any $v\ne0$).
+
+\subsection*{2.2 Continuity constant}
+
+Since $a$ is an inner product, the Cauchy--Schwarz inequality (Chapter 3, Exercise 3) applies to it:
+\[
+|a(u,v)|\le\sqrt{a(u,u)}\,\sqrt{a(v,v)}=\|u\|_a\,\|v\|_a\qquad\forall\,u,v\in V,
+\]
+so
+\[
+\boxed{M_a=1}
+\]
+This is sharp, since $u=v$ gives equality.
+
+\subsection*{2.3 Consequence: optimality of $u_h$}
+
+Céa's lemma states $\|u-u_h\|\le\dfrac{M}{\alpha}\inf_{v_h\in V_h}\|u-v_h\|$. In the energy norm $M_a/\alpha_a=1$, so
+\[
+\boxed{\|u-u_h\|_a=\min_{v_h\in V_h}\|u-v_h\|_a}
+\]
+i.e.\ $u_h$ is the \emph{best} approximation of $u$ in $V_h$ with respect to $\|\cdot\|_a$. This can also be seen directly. By Galerkin orthogonality, $a(u-u_h,w_h)=0$ for all $w_h\in V_h$, so for any $v_h\in V_h$, with $w_h=u_h-v_h$,
+\begin{align*}
+\|u-v_h\|_a^2&=\|(u-u_h)+w_h\|_a^2=\|u-u_h\|_a^2+2\,a(u-u_h,w_h)+\|w_h\|_a^2\\
+&=\|u-u_h\|_a^2+\|w_h\|_a^2\ \ge\ \|u-u_h\|_a^2 .
+\end{align*}
+Equality holds only for $v_h=u_h$. Geometrically, $u_h$ is the $a$-orthogonal projection of $u$ onto $V_h$.
+
+\subsection*{2.4 Back to the original norm}
+
+Using the equivalence $\sqrt\alpha\|v\|_V\le\|v\|_a\le\sqrt M\|v\|_V$,
+\[
+\|u-u_h\|_V\le\frac{1}{\sqrt\alpha}\|u-u_h\|_a\le\frac{1}{\sqrt\alpha}\|u-v_h\|_a\le\sqrt{\frac{M}{\alpha}}\,\|u-v_h\|_V\qquad\forall\,v_h\in V_h .
+\]
+This is the improved constant $\sqrt{M/\alpha}$ (instead of $M/\alpha$) that holds for symmetric problems.
+
+\end{document}

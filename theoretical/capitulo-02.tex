@@ -1,0 +1,180 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{amsthm}
+
+\title{Theoretical Exercises Chapter 2: 2, 5, 8, 13}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Exercise 2 -- Triangle inequality}
+
+Let $V$ be a space with inner product $(\cdot,\cdot)_V$ and induced norm $\|v\|_V=\sqrt{(v,v)_V}$. We want to prove, using the Cauchy--Schwarz inequality
+\begin{equation}\label{eq:cs}
+|(v,w)_V|\le\|v\|_V\,\|w\|_V,
+\end{equation}
+that for all $v,w\in V$
+\[
+\|v+w\|_V\le\|v\|_V+\|w\|_V .
+\]
+
+\subsection*{2.1 Expanding the square of the norm}
+
+By bilinearity and symmetry of the inner product,
+\[
+\|v+w\|_V^2=(v+w,v+w)_V=\|v\|_V^2+2(v,w)_V+\|w\|_V^2 .
+\]
+
+\subsection*{2.2 Applying Cauchy--Schwarz}
+
+Since $(v,w)_V\le|(v,w)_V|\le\|v\|_V\|w\|_V$ by \eqref{eq:cs},
+\[
+\|v+w\|_V^2\le\|v\|_V^2+2\|v\|_V\|w\|_V+\|w\|_V^2=\big(\|v\|_V+\|w\|_V\big)^2 .
+\]
+
+\subsection*{2.3 Conclusion}
+
+Both sides are non-negative and the square root is increasing on $[0,\infty)$, so we may take square roots:
+\[
+\boxed{\|v+w\|_V\le\|v\|_V+\|w\|_V}
+\]
+Equality holds exactly when equality holds in \eqref{eq:cs} with $(v,w)_V\ge0$, i.e.\ when one of the vectors is a non-negative multiple of the other.
+
+\section*{Exercise 5 -- Partial derivatives in multi-index notation}
+
+Let $f:\Omega\to\mathbb R$, $\Omega\subset\mathbb R^3$. For a multi-index $\vec\alpha=(\alpha_1,\alpha_2,\alpha_3)\in\mathbb N_0^3$ with order $|\vec\alpha|=\alpha_1+\alpha_2+\alpha_3$,
+\[
+D^{\vec\alpha}f=\frac{\partial^{|\vec\alpha|}f}{\partial x_1^{\alpha_1}\,\partial x_2^{\alpha_2}\,\partial x_3^{\alpha_3}} .
+\]
+The entry $\alpha_i$ says how many times we differentiate with respect to $x_i$.
+
+\subsection*{5.1 $\vec\alpha=(2,0,0)$}
+
+Here $|\vec\alpha|=2$, and we differentiate twice with respect to $x_1$ only:
+\[
+\boxed{D^{(2,0,0)}f=\frac{\partial^2 f}{\partial x_1^2}}
+\]
+
+\subsection*{5.2 $\vec\alpha=(0,1,1)$}
+
+Here $|\vec\alpha|=2$, and we differentiate once with respect to $x_2$ and once with respect to $x_3$:
+\[
+\boxed{D^{(0,1,1)}f=\frac{\partial^2 f}{\partial x_2\,\partial x_3}}
+\]
+For $f\in C^2(\Omega)$ the order of differentiation does not matter (Schwarz's theorem), so this mixed derivative is well defined.
+
+\subsection*{5.3 Example}
+
+For $f(x_1,x_2,x_3)=x_1^3x_2x_3^2$:
+\[
+D^{(2,0,0)}f=6x_1x_2x_3^2,\qquad D^{(0,1,1)}f=2x_1^3x_3 .
+\]
+
+\section*{Exercise 8 -- Young's inequality}
+
+Let $a,b\in\mathbb R$ and $\varepsilon>0$. We want to prove
+\[
+ab\le\frac{\varepsilon}{2}a^2+\frac{1}{2\varepsilon}b^2 .
+\]
+
+\subsection*{8.1 A non-negative square}
+
+Since $\varepsilon>0$, $\sqrt\varepsilon$ is a well-defined positive real number. Every real square is non-negative, so
+\[
+0\le\Big(\sqrt\varepsilon\,a-\frac{b}{\sqrt\varepsilon}\Big)^2 .
+\]
+
+\subsection*{8.2 Expanding and rearranging}
+
+Expanding the square gives
+\[
+0\le\varepsilon a^2-2ab+\frac{b^2}{\varepsilon}.
+\]
+Rearranging and dividing by $2$,
+\[
+\boxed{ab\le\frac{\varepsilon}{2}a^2+\frac{1}{2\varepsilon}b^2}
+\]
+
+\subsection*{8.3 Remarks}
+
+\begin{itemize}
+  \item Using $\big(\sqrt\varepsilon\,a+b/\sqrt\varepsilon\big)^2\ge0$ in the same way gives $-ab\le\frac{\varepsilon}{2}a^2+\frac{1}{2\varepsilon}b^2$. Together, $|ab|\le\frac{\varepsilon}{2}a^2+\frac{1}{2\varepsilon}b^2$.
+  \item Equality holds if and only if $\sqrt\varepsilon\,a=b/\sqrt\varepsilon$, i.e.\ $b=\varepsilon a$.
+  \item For $\varepsilon=1$ we recover the arithmetic--geometric mean inequality $ab\le\frac12(a^2+b^2)$.
+  \item The parameter $\varepsilon$ moves weight from one factor to the other. This is how the inequality is used in energy estimates, e.g.\ to absorb a term $\|u\|\,\|f\|$ into the left-hand side.
+\end{itemize}
+
+\section*{Exercise 13 -- The second weak derivative of $f(x)=1-|x|$ does not exist}
+
+Let $\Omega=(-1,1)$ and $f(x)=1-|x|$. Its first weak derivative is
+\[
+g(x)=Df(x)=\begin{cases}\ \ 1,&-1<x<0,\\-1,&0<x<1.\end{cases}
+\]
+Recall that $h\in L^1_{\mathrm{loc}}(\Omega)$ is the weak derivative of $g$ if
+\begin{equation}\label{eq:weak}
+\int_{-1}^1 h\,\varphi\,dx=-\int_{-1}^1 g\,\varphi'\,dx\qquad\forall\,\varphi\in\mathcal D(\Omega).
+\end{equation}
+
+\subsection*{13.1 (a) Computing the right-hand side}
+
+Suppose $h=D^2f=Dg$ exists, and let $\varphi\in\mathcal D(\Omega)$. Split the integral at $x=0$ and use that $g$ is constant on each half:
+\[
+-\int_{-1}^1 g\,\varphi'\,dx
+=-\int_{-1}^0 \varphi'\,dx+\int_0^1\varphi'\,dx
+=-\big[\varphi(0)-\varphi(-1)\big]+\big[\varphi(1)-\varphi(0)\big].
+\]
+Since $\varphi$ has compact support in $(-1,1)$, $\varphi(-1)=\varphi(1)=0$. Hence \eqref{eq:weak} becomes
+\[
+\boxed{\int_{-1}^1 h(x)\,\varphi(x)\,dx=-2\,\varphi(0)\qquad\forall\,\varphi\in\mathcal D(\Omega)}
+\]
+Compare with the first derivative: there the boundary terms at $x=0$ cancel, because $f$ is continuous. Here they add up to $\big(g(0^+)-g(0^-)\big)\varphi(0)=-2\varphi(0)$, because $g$ jumps by $-2$ at the origin.
+
+\subsection*{13.2 (a) Identification with the Dirac delta}
+
+The right-hand side is the functional $\varphi\mapsto-2\varphi(0)$, i.e.\ $-2\delta_0$, where $\delta_0(\varphi)=\varphi(0)$. In the sense of distributions, $D^2f=-2\delta_0$.
+
+\emph{Informal argument.} Suppose an ordinary function $h$ reproduced $-2\delta_0$. Testing with $\varphi$ supported away from $0$ gives $\int h\varphi=0$, so $h=0$ almost everywhere on $(-1,0)\cup(0,1)$, hence $h=0$ a.e.\ on $\Omega$. But then $\int h\varphi=0\neq-2\varphi(0)$ whenever $\varphi(0)\ne0$. All the ``mass'' of $\delta_0$ is concentrated at a single point, which has measure zero and is invisible to integrals of functions.
+
+\subsection*{13.3 (b) Rigorous proof: a sequence of shrinking test functions}
+
+Let $\varphi_1\in\mathcal D(-1,1)$ with $\varphi_1(0)=1$ and $0\le\varphi_1\le1$, for instance the bump function. Its support is a compact set $[-r,r]$ with $r<1$. Define
+\[
+\varphi_n(x)=\varphi_1(nx),\qquad n\ge1 .
+\]
+\begin{enumerate}[label=(\roman*)]
+  \item $\varphi_n$ is $C^\infty$ as a composition of $C^\infty$ maps. It vanishes for $|nx|>r$, so
+  \[
+  \operatorname{supp}\varphi_n\subset[-r/n,\,r/n]\subset(-1/n,1/n)\subset\Omega .
+  \]
+  Hence $\varphi_n\in\mathcal D(\Omega)$. Moreover $\varphi_n(0)=\varphi_1(0)=1$, so the identity of 13.1 gives
+  \[
+  \int_{-1}^1 h\,\varphi_n\,dx=-2\qquad\forall\,n .
+  \]
+  \item Since $0\le\varphi_n\le1$ and $\varphi_n=0$ outside $(-1/n,1/n)$,
+  \[
+  \Big|\int_{-1}^1 h\,\varphi_n\,dx\Big|\le\int_{-1/n}^{1/n}|h|\,dx .
+  \]
+  Since $h\in L^1_{\mathrm{loc}}(\Omega)$, $h$ is integrable on $[-\tfrac12,\tfrac12]$. The sets $(-1/n,1/n)$ have measure $2/n\to0$, so by the absolute continuity of the Lebesgue integral (or by dominated convergence applied to $|h|\,\chi_{(-1/n,1/n)}\le|h|$)
+  \[
+  \int_{-1/n}^{1/n}|h|\,dx\xrightarrow[n\to\infty]{}0 .
+  \]
+\end{enumerate}
+
+\subsection*{13.4 Conclusion}
+
+Combining (i) and (ii), $2=\big|\int h\varphi_n\big|\to0$, which is a contradiction. Therefore
+\[
+\boxed{\text{there is no } h\in L^1_{\mathrm{loc}}(-1,1) \text{ with } h=D^2f,\ \text{so } f\notin H^2(-1,1).}
+\]
+A continuous, piecewise $C^1$ function has one weak derivative but, in general, not two. For the same reason, continuous piecewise linear finite element functions belong to $H^1(\Omega)$ but not to $H^2(\Omega)$.
+
+\end{document}

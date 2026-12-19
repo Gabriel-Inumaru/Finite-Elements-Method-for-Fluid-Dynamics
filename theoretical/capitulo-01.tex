@@ -1,0 +1,218 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\title{Theoretical Exercises Chapter 1: 1, 2, 4}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Exercise 1 -- Physical units of the quantities in Table 1.2}
+
+Consider the reaction--diffusion problem
+\[
+-\nabla\cdot(\mu\nabla u)+\zeta u = F \quad\text{in }\Omega,\qquad
+u=G \ \text{on }\Gamma_D,\qquad
+-\mu\nabla u\cdot\mathbf n = H \ \text{on }\Gamma_N,
+\]
+together with its mixed form $\nabla\cdot\mathbf J+\zeta u=F$, $\mathbf J=-\mu\nabla u$.
+We want to check that the units listed in Table 1.2 are consistent with these equations.
+
+The check relies on two facts: the gradient and the divergence each add a factor $\mathrm{m}^{-1}$, and every term of an equation must carry the same unit. Hence we must verify
+\begin{equation}\label{eq:units}
+[\mathbf J] = [\mu]\,\frac{[u]}{\mathrm m},
+\qquad
+[F] = \frac{[\mathbf J]}{\mathrm m}.
+\end{equation}
+
+\subsection*{1.1 Heat conduction}
+
+Here $[u]=\mathrm K$ and $[\mu]=\mathrm{W/(m\,K)}$. Then
+\[
+[\mathbf J]=\frac{\mathrm W}{\mathrm{m\,K}}\cdot\frac{\mathrm K}{\mathrm m}=\frac{\mathrm W}{\mathrm m^2},
+\qquad
+[F]=\frac{\mathrm W/\mathrm m^2}{\mathrm m}=\frac{\mathrm W}{\mathrm m^3}.
+\]
+\[
+\boxed{[\mathbf J]=\mathrm{W/m^2}\ \text{(heat flux)},\qquad [F]=\mathrm{W/m^3}\ \text{(heat source)}}
+\]
+
+\subsection*{1.2 Mass diffusion}
+
+Here $[u]=\mathrm{mol/m^3}$ (a concentration) and $[\mu]=\mathrm{m^2/s}$. Then
+\[
+[\mathbf J]=\frac{\mathrm m^2}{\mathrm s}\cdot\frac{\mathrm{mol}}{\mathrm m^3\,\mathrm m}=\frac{\mathrm{mol}}{\mathrm m^2\,\mathrm s},
+\qquad
+[F]=\frac{\mathrm{mol}}{\mathrm m^3\,\mathrm s}.
+\]
+\[
+\boxed{[\mathbf J]=\mathrm{mol/(m^2\,s)}\ \text{(mass flux)},\qquad [F]=\mathrm{mol/(m^3\,s)}\ \text{(mass source)}}
+\]
+
+\subsection*{1.3 Flow in ducts}
+
+Here $[u]=\mathrm{m/s}$ and $[\mu]=\mathrm{Pa\,s}$. Then
+\[
+[\mathbf J]=\mathrm{Pa\,s}\cdot\frac{\mathrm m}{\mathrm s\,\mathrm m}=\mathrm{Pa},
+\qquad
+[F]=\frac{\mathrm{Pa}}{\mathrm m}=\frac{\mathrm N}{\mathrm m^2\,\mathrm m}=\frac{\mathrm N}{\mathrm m^3}.
+\]
+\[
+\boxed{[\mathbf J]=\mathrm{Pa}\ \text{(shear stress)},\qquad [F]=\mathrm{N/m^3}\ \text{(pressure gradient)}}
+\]
+
+\subsection*{1.4 Remaining quantities and conclusion}
+
+The boundary data must have the same units as the quantities they prescribe:
+\[
+[G]=[u],\qquad [H]=[\mathbf J\cdot\mathbf n]=[\mathbf J].
+\]
+The reaction coefficient is not listed in the table. It follows from $[\zeta u]=[F]$, i.e.\ $[\zeta]=[F]/[u]$:
+\[
+\boxed{[\zeta]=\mathrm{W/(m^3\,K)}\ \text{(heat)},\qquad
+[\zeta]=\mathrm{s^{-1}}\ \text{(mass)},\qquad
+[\zeta]=\mathrm{Pa\,s/m^2}\ \text{(ducts)}}
+\]
+In all three applications, relations \eqref{eq:units} hold with the units of Table 1.2, so the table is dimensionally consistent.
+
+\section*{Exercise 2 -- Analytical solutions of the 1D Poisson equation}
+
+Consider
+\[
+-\frac{d}{dx}\Big(\mu\frac{du}{dx}\Big)+\zeta u=f\quad\text{in }(0,L),\qquad u(0)=u(L)=0,
+\]
+with $\zeta=0$ and $\mu=1$, so that the equation reduces to $-u''=f$.
+
+\subsection*{2.1 Constant source $f=1$}
+
+Integrating $-u''=1$ twice gives
+\[
+u(x)=-\frac{x^2}{2}+C_1x+C_2 .
+\]
+The condition $u(0)=0$ gives $C_2=0$. The condition $u(L)=0$ gives $-L^2/2+C_1L=0$, so $C_1=L/2$. Therefore
+\[
+\boxed{u(x)=\frac{x(L-x)}{2}}
+\]
+\emph{Verification:} $u''=-1$, $u(0)=0$ and $u(L)=0$.
+
+\subsection*{2.2 Piecewise source: counting the unknowns}
+
+Now let
+\[
+f(x)=\begin{cases}1,& 0<x<L/2,\\ 0,& L/2<x<L,\end{cases}
+\]
+and write $m=L/2$. On each subinterval, $f$ is constant and the equation can be integrated as before:
+\[
+u_1(x)=-\frac{x^2}{2}+A_1x+B_1 \ \ (0<x<m),\qquad
+u_2(x)=A_2x+B_2 \ \ (m<x<L).
+\]
+This gives four constants but only two boundary conditions. Two additional conditions at the interface $x=m$ are needed to determine the solution uniquely.
+
+\subsection*{2.3 Interface conditions}
+
+The two required conditions are
+\begin{equation}\label{eq:interface}
+\boxed{u_1(m)=u_2(m),\qquad \mu u_1'(m)=\mu u_2'(m)}
+\end{equation}
+that is, continuity of $u$ and continuity of the flux $-\mu u'$ (here $\mu=1$).
+
+\emph{Justification.} Continuity of $u$ is required because the unknown represents a physical field (temperature, concentration, velocity), and a jump would correspond to an infinite gradient. In the variational setting it is required for $u\in H^1(0,L)$. For the flux, integrate the equation over $(m-\varepsilon,m+\varepsilon)$:
+\[
+-\Big[\mu u'\Big]_{m-\varepsilon}^{m+\varepsilon}=\int_{m-\varepsilon}^{m+\varepsilon}f\,dx\ \le\ 2\varepsilon\,\|f\|_\infty \xrightarrow[\varepsilon\to0]{}0 .
+\]
+Since $f$ is bounded, the flux cannot jump at $x=m$. (It would jump only for a concentrated source, as in Exercise 3 with the Dirac delta.)
+
+\subsection*{2.4 Solution}
+
+From $u(0)=0$ we get $B_1=0$. From $u(L)=0$ we get $u_2(x)=A_2(x-L)$. The interface conditions \eqref{eq:interface} give
+\[
+-\frac{m^2}{2}+A_1m = A_2(m-L)=-A_2m,
+\qquad
+-m+A_1=A_2 .
+\]
+Dividing the first equation by $m$ gives $-m/2+A_1=-A_2$. Adding it to the second gives $2A_1=3m/2$, so
+\[
+A_1=\frac{3m}{4}=\frac{3L}{8},\qquad A_2=A_1-m=-\frac{L}{8}.
+\]
+Hence
+\[
+\boxed{u(x)=\begin{cases}
+-\dfrac{x^2}{2}+\dfrac{3L}{8}\,x, & 0\le x\le L/2,\\[2mm]
+\dfrac{L}{8}\,(L-x), & L/2\le x\le L.
+\end{cases}}
+\]
+
+\subsection*{2.5 Verification}
+
+\begin{itemize}
+  \item Equation: $-u_1''=1$ on $(0,L/2)$ and $-u_2''=0$ on $(L/2,L)$.
+  \item Boundary conditions: $u_1(0)=0$ and $u_2(L)=0$.
+  \item Continuity: $u_1(L/2)=-\dfrac{L^2}{8}+\dfrac{3L^2}{16}=\dfrac{L^2}{16}=\dfrac{L}{8}\cdot\dfrac{L}{2}=u_2(L/2)$.
+  \item Flux continuity: $u_1'(L/2)=-\dfrac L2+\dfrac{3L}{8}=-\dfrac L8=u_2'(L/2)$.
+\end{itemize}
+The solution is therefore $C^1$ but not $C^2$: $u''$ jumps from $-1$ to $0$ at $x=L/2$, exactly as $f$ does.
+
+\section*{Exercise 4 -- A manufactured solution on the unit square}
+
+Consider Poisson's equation $-\mu\Delta u=f$ with $f=-6$ and $\mu=1$ in $\Omega=(0,1)^2$, and the function
+\[
+u(x_1,x_2)=1+x_1^2+2x_2^2 .
+\]
+
+\subsection*{4.1 $u$ satisfies the equation}
+
+The derivatives of $u$ are
+\[
+\frac{\partial u}{\partial x_1}=2x_1,\quad \frac{\partial u}{\partial x_2}=4x_2,\quad
+\frac{\partial^2 u}{\partial x_1^2}=2,\quad \frac{\partial^2 u}{\partial x_2^2}=4 .
+\]
+Hence $\Delta u=6$ and
+\[
+\boxed{-\Delta u=-6=f\quad\text{in }\Omega}
+\]
+so $u$ is an exact solution of the PDE. Since $u$ is a polynomial, $u\in C^\infty(\overline\Omega)$.
+
+\subsection*{4.2 Dirichlet data}
+
+On each side of the square, $u$ takes the values
+\[
+\boxed{\begin{aligned}
+u(0,x_2)&=1+2x_2^2, & u(1,x_2)&=2+2x_2^2,\\
+u(x_1,0)&=1+x_1^2, & u(x_1,1)&=3+x_1^2.
+\end{aligned}}
+\]
+So $u$ solves the pure Dirichlet problem with $G=u|_{\partial\Omega}$ given above. By uniqueness of that problem, it is the only solution with these data.
+
+\subsection*{4.3 Neumann data}
+
+With the outward normals of the four sides, the fluxes $H=-\nabla u\cdot\mathbf n$ are:
+\[
+\boxed{\begin{array}{llll}
+x_1=0:& \mathbf n=(-1,0), & -\nabla u\cdot\mathbf n = 2x_1 = 0,\\
+x_1=1:& \mathbf n=(1,0),  & -\nabla u\cdot\mathbf n = -2x_1 = -2,\\
+x_2=0:& \mathbf n=(0,-1), & -\nabla u\cdot\mathbf n = 4x_2 = 0,\\
+x_2=1:& \mathbf n=(0,1),  & -\nabla u\cdot\mathbf n = -4x_2 = -4.
+\end{array}}
+\]
+Hence $u$ satisfies \emph{homogeneous} Neumann conditions on the sides $x_1=0$ and $x_2=0$, and constant (non-homogeneous) Neumann conditions on $x_1=1$ and $x_2=1$.
+
+\subsection*{4.4 Conclusion}
+
+The function $u$ satisfies any combination of these conditions. For example, it solves the mixed problem
+\[
+u=G \text{ on } \Gamma_D=\{x_1=1\}\cup\{x_2=1\},\qquad -\nabla u\cdot\mathbf n=0 \text{ on } \Gamma_N=\{x_1=0\}\cup\{x_2=0\}.
+\]
+A pure Neumann problem with the data of 4.3 is also satisfied, but it determines $u$ only up to an additive constant. Its data are compatible, as the divergence theorem requires:
+\[
+\int_\Omega f\,dx=-6,\qquad -\int_{\partial\Omega}\nabla u\cdot\mathbf n\,ds = 0+(-2)+0+(-4)=-6 .
+\]
+
+\end{document}

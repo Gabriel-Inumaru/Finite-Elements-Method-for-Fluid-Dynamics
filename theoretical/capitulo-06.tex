@@ -1,0 +1,238 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\title{Theoretical Exercises Chapter 6: 1, 2}
+\author{Gabriel Inumaru Esteves}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Exercise 1 -- A basis for $P_2(a,b)$}
+
+Consider the space of polynomials of degree at most two,
+\[
+P_2(a,b)=\left\{v(x)=\alpha_0+\alpha_1x+\alpha_2x^2\right\},
+\]
+and the degrees of freedom
+\[
+\sigma_1(v)=v(a),\qquad
+\sigma_2(v)=v\left(\frac{a+b}{2}\right),\qquad
+\sigma_3(v)=v(b).
+\]
+
+We want to determine a basis $\{\phi_1,\phi_2,\phi_3\}$ satisfying
+\[
+\sigma_i(\phi_j)=\delta_{ij},
+\]
+meaning that each basis function equals $1$ at the point associated with its degree of freedom and equals $0$ at the other two points.
+
+Define the midpoint
+\[
+m=\frac{a+b}{2},
+\]
+assuming that $a\neq b$.
+
+\subsection*{1.1 Determining $\phi_1$}
+
+The function $\phi_1$ must satisfy
+\[
+\phi_1(a)=1,\qquad \phi_1(m)=0,\qquad \phi_1(b)=0.
+\]
+Since it vanishes at $m$ and $b$, we can write it as
+\[
+\phi_1(x)=C_1(x-m)(x-b).
+\]
+Imposing $\phi_1(a)=1$ gives
+\[
+C_1(a-m)(a-b)=1.
+\]
+Since $a-m=(a-b)/2$, it follows that
+\[
+C_1=\frac{2}{(a-b)^2}.
+\]
+Therefore,
+\[
+\boxed{\phi_1(x)=\frac{2(x-m)(x-b)}{(a-b)^2}}.
+\]
+
+\subsection*{1.2 Determining $\phi_2$}
+
+The function $\phi_2$ must satisfy
+\[
+\phi_2(a)=0,\qquad \phi_2(m)=1,\qquad \phi_2(b)=0.
+\]
+Since it vanishes at $a$ and $b$, write
+\[
+\phi_2(x)=C_2(x-a)(x-b).
+\]
+The condition $\phi_2(m)=1$ gives
+\[
+C_2(m-a)(m-b)=1.
+\]
+Because $m-a=(b-a)/2$ and $m-b=(a-b)/2$, we have
+\[
+(m-a)(m-b)=-\frac{(a-b)^2}{4}.
+\]
+Hence,
+\[
+C_2=-\frac{4}{(a-b)^2},
+\]
+and therefore
+\[
+\boxed{\phi_2(x)=-\frac{4(x-a)(x-b)}{(a-b)^2}}.
+\]
+
+\subsection*{1.3 Determining $\phi_3$}
+
+Similarly, $\phi_3$ must satisfy
+\[
+\phi_3(a)=0,\qquad \phi_3(m)=0,\qquad \phi_3(b)=1.
+\]
+Thus, write
+\[
+\phi_3(x)=C_3(x-a)(x-m).
+\]
+Imposing $\phi_3(b)=1$ gives
+\[
+C_3(b-a)(b-m)=1.
+\]
+Since $b-m=(b-a)/2$, it follows that
+\[
+C_3=\frac{2}{(a-b)^2}.
+\]
+Therefore,
+\[
+\boxed{\phi_3(x)=\frac{2(x-a)(x-m)}{(a-b)^2}}.
+\]
+
+\subsection*{1.4 Verification}
+
+Evaluating the functions at the points $a$, $m$, and $b$ yields
+\[
+\begin{array}{c|ccc}
+ & a & m & b\\ \hline
+\phi_1 & 1 & 0 & 0\\
+\phi_2 & 0 & 1 & 0\\
+\phi_3 & 0 & 0 & 1
+\end{array}
+\]
+Thus, $\sigma_i(\phi_j)=\delta_{ij}$, as required. Therefore, the nodal basis is
+\[
+\boxed{
+\left\{
+\frac{2(x-m)(x-b)}{(a-b)^2},\;
+-\frac{4(x-a)(x-b)}{(a-b)^2},\;
+\frac{2(x-a)(x-m)}{(a-b)^2}
+\right\},\qquad m=\frac{a+b}{2}.
+}
+\]
+
+\section*{Exercise 2 -- Basis functions on the reference triangle}
+
+Consider the reference triangle
+\[
+\widehat K=\operatorname{conv}\{(0,0),(1,0),(0,1)\}
+\]
+and the space of linear polynomials
+\[
+P_1(\widehat K)=
+\left\{v(x,y)=\alpha+\beta x+\gamma y\right\}.
+\]
+This space has dimension three. We choose the function values at the vertices as the degrees of freedom:
+\[
+P_1=(0,0),\qquad P_2=(1,0),\qquad P_3=(0,1).
+\]
+Thus,
+\[
+\sigma_i(v)=v(P_i),\qquad i=1,2,3.
+\]
+We seek functions $\phi_1,\phi_2,\phi_3$ such that
+\[
+\phi_i(P_j)=\delta_{ij}.
+\]
+
+\subsection*{2.1 First basis function}
+
+Write
+\[
+\phi_1(x,y)=\alpha_1+\beta_1x+\gamma_1y.
+\]
+The conditions at the vertices are
+\[
+\begin{aligned}
+\phi_1(0,0)&=\alpha_1=1,\\
+\phi_1(1,0)&=\alpha_1+\beta_1=0,\\
+\phi_1(0,1)&=\alpha_1+\gamma_1=0.
+\end{aligned}
+\]
+Therefore, $\alpha_1=1$, $\beta_1=-1$, and $\gamma_1=-1$, so
+\[
+\boxed{\phi_1(x,y)=1-x-y}.
+\]
+
+\subsection*{2.2 Second basis function}
+
+Write
+\[
+\phi_2(x,y)=\alpha_2+\beta_2x+\gamma_2y.
+\]
+Imposing the nodal values gives
+\[
+\begin{aligned}
+\phi_2(0,0)&=\alpha_2=0,\\
+\phi_2(1,0)&=\alpha_2+\beta_2=1,\\
+\phi_2(0,1)&=\alpha_2+\gamma_2=0.
+\end{aligned}
+\]
+We obtain $\alpha_2=0$, $\beta_2=1$, and $\gamma_2=0$. Therefore,
+\[
+\boxed{\phi_2(x,y)=x}.
+\]
+
+\subsection*{2.3 Third basis function}
+
+Write
+\[
+\phi_3(x,y)=\alpha_3+\beta_3x+\gamma_3y.
+\]
+The conditions are
+\[
+\begin{aligned}
+\phi_3(0,0)&=\alpha_3=0,\\
+\phi_3(1,0)&=\alpha_3+\beta_3=0,\\
+\phi_3(0,1)&=\alpha_3+\gamma_3=1.
+\end{aligned}
+\]
+Hence, $\alpha_3=0$, $\beta_3=0$, and $\gamma_3=1$, which gives
+\[
+\boxed{\phi_3(x,y)=y}.
+\]
+
+\subsection*{2.4 Verification and result}
+
+Evaluating the functions at the three vertices gives
+\[
+\begin{array}{c|ccc}
+ & P_1=(0,0) & P_2=(1,0) & P_3=(0,1)\\ \hline
+\phi_1=1-x-y & 1 & 0 & 0\\
+\phi_2=x     & 0 & 1 & 0\\
+\phi_3=y     & 0 & 0 & 1
+\end{array}
+\]
+Therefore, the basis functions for the linear element on the reference triangle are
+\[
+\boxed{\phi_1(x,y)=1-x-y,\qquad
+       \phi_2(x,y)=x,\qquad
+       \phi_3(x,y)=y.}
+\]
+They satisfy the nodal property $\phi_i(P_j)=\delta_{ij}$ and form a basis of $P_1(\widehat K)$.
+
+\end{document}
