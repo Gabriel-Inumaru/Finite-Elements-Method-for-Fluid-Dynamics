@@ -7,8 +7,8 @@
 #
 # A formulação é: achar $\mathbf u_h\in V_h$, com $\mathbf u_h=\mathbf 0$ embaixo, tal que
 # $\int_\Omega2\mu\,\nabla^S\mathbf u_h:\nabla^S\mathbf v_h+\lambda(\nabla\cdot\mathbf u_h)(\nabla\cdot\mathbf v_h)\,dx=\int_{\Gamma_{\text{top}}}\boldsymbol{\mathcal F}\cdot\mathbf v_h\,ds$.
-# O código está em `stokes.py`, feito a partir do esqueleto `solve_stokes.py` (cópia nesta pasta). As classes `VectorElement` e
-# `MixedElement` do enunciado foram trocadas pela forma equivalente `V * Q`, que também aparece comentada no esqueleto.
+# O problema de Stokes usa a função `SolveStokes` do professor (`solve_stokes.py`, com as lacunas preenchidas; original em
+# `codigos-professor/`). A parte de elasticidade está em `elasticidade.py`, com a mesma carga e os mesmos marcadores.
 
 # %%
 import warnings, logging
@@ -20,7 +20,8 @@ import matplotlib.pyplot as plt
 import firedrake as fd
 from firedrake.output import VTKFile
 from firedrake.pyplot import tripcolor, triplot, quiver
-from stokes import solve_elasticity, solve_stokes, deformed, area, infsup_singular_values
+from solve_stokes import SolveStokes, ProblemData
+from elasticidade import solve_elasticity, deformed, area, infsup_singular_values
 
 os.makedirs("figuras", exist_ok=True)
 os.makedirs("paraview", exist_ok=True)
@@ -136,7 +137,7 @@ for n in (8, 16, 32, 64, 128):
 # por constante.
 
 # %%
-st = {"P1–P1": solve_stokes(mesh, 1), "P2–P1": solve_stokes(mesh, 2), "P1–P1 estab.": solve_stokes(mesh, 1, stab=True)}
+st = {"P1–P1": SolveStokes(mesh, *ProblemData(mesh), k=1), "P2–P1": SolveStokes(mesh, *ProblemData(mesh), k=2), "P1–P1 estab.": SolveStokes(mesh, *ProblemData(mesh), k=1, stab=True)}
 for nm, fn in (("P1–P1", "P1P1"), ("P2–P1", "P2P1"), ("P1–P1 estab.", "P1P1_estab")):
     VTKFile(f"paraview/stokes_{fn}_u.pvd").write(st[nm][0]); VTKFile(f"paraview/stokes_{fn}_p.pvd").write(st[nm][1])
     p = st[nm][1].dat.data_ro
@@ -146,7 +147,7 @@ pcolor(st["P1–P1"][1], axs[0], "P1–P1: $p_h$ (modo espúrio)", cmap="coolwar
 pcolor(st["P2–P1"][1], axs[1], "P2–P1: $p_h$", cmap="coolwarm", vmin=-.2, vmax=.8)
 pcolor(el[2, 6][1], axs[2], r"elasticidade P2, $\lambda=10^6$: $p_\lambda$", cmap="coolwarm", vmin=-.2, vmax=.8)
 mq = fd.UnitSquareMesh(16, 16)
-c = quiver(solve_stokes(mq, 2)[0], axes=axs[3]); plt.colorbar(c, ax=axs[3], shrink=.8)
+c = quiver(SolveStokes(mq, *ProblemData(mq), k=2)[0], axes=axs[3]); plt.colorbar(c, ax=axs[3], shrink=.8)
 axs[3].set_aspect("equal"); axs[3].set_title(r"P2–P1: $\mathbf{u}_h$", fontsize=10)
 fig.tight_layout(); fig.savefig("figuras/ex10_stokes.png", dpi=120); plt.show()
 
@@ -183,7 +184,7 @@ for k in (1, 2):
 
 # %%
 mref = fd.UnitSquareMesh(128, 128)
-uref, pref = solve_stokes(mref, 2)
+uref, pref = SolveStokes(mref, *ProblemData(mref), k=2)
 Vr, Qr = uref.function_space(), pref.function_space()
 meths = {"P1–P1": dict(k=1), "P1–P1 estab.": dict(k=1, stab=True), "P2–P1": dict(k=2),
          "P2–P1 estab. (+)": dict(k=2, stab=True, sign=1), "P2–P1 estab. (-)": dict(k=2, stab=True, sign=-1)}
@@ -192,7 +193,8 @@ errs = {}
 print(f"{'método':>18s} {'N':>4s} {'erro L2 de u':>13s} {'erro L2 de p':>13s}")
 for nm, kw in meths.items():
     for n in ns:
-        u, p = solve_stokes(fd.UnitSquareMesh(n, n), **kw)
+        m = fd.UnitSquareMesh(n, n)
+        u, p = SolveStokes(m, *ProblemData(m), **kw)
         errs[nm, n] = (fd.norm(fd.Function(Vr).interpolate(u) - uref), fd.norm(fd.Function(Qr).interpolate(p) - pref))
         print(f"{nm:>18s} {n:4d} {errs[nm, n][0]:13.3e} {errs[nm, n][1]:13.3e}")
     if nm != "P1–P1":

@@ -5,8 +5,8 @@
 # $\mathbf u=\mathbf 0$ em $\Gamma_{\text{bottom}}$, $\mathbf u=(0;0{,}1)^\top$ em $\Gamma_{\text{top}}$ e $\boldsymbol\sigma\check{\mathbf n}=\mathbf 0$ no
 # resto do contorno ($\Gamma_N$). Dados: $E=10$, $\nu=0{,}3$, $\mathbf f=\mathbf 0$ e $\boldsymbol{\mathcal F}=\mathbf 0$.
 #
-# As malhas e o solver estão em `corpo.py`. A geometria é a do script fornecido `create_body_2d.py` (cópia nesta
-# pasta). O item 7 (axissimétrico) é **opcional** e não foi feito.
+# A malha 2D é a da função `CreateMeshBody` do professor (`create_body_2d.py`), com o tamanho `lc` como argumento. O solver e a
+# malha 3D estão em `corpo.py`. O item 7 (axissimétrico) é **opcional** e não foi feito.
 #
 # ## 1. Formulação variacional contínua
 #
@@ -42,7 +42,8 @@ import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
 import firedrake as fd
 from firedrake.output import VTKFile
-from corpo import make_mesh, solve, width, BOTTOM, TOP, FREE, E, NU, MU, LAM, H, NECK
+from create_body_2d import CreateMeshBody
+from corpo import make_mesh_3d, solve, width, BOTTOM, TOP, FREE, E, NU, MU, LAM, H, NECK
 
 os.makedirs("figuras", exist_ok=True)
 os.makedirs("paraview", exist_ok=True)
@@ -75,7 +76,7 @@ def plot2d(mesh, r, fname, title):
     fig.suptitle(title); fig.tight_layout(); fig.savefig(fname, dpi=120); plt.show()
 
 
-mesh = make_mesh(2, 0.04, 0.01)
+mesh, tags = CreateMeshBody()          # lc = 0.05, como no original
 for tag, name in ((BOTTOM, "bottom"), (TOP, "top"), (FREE, "livre")):
     print(f"comprimento da fronteira {name:6s}: {fd.assemble(fd.Constant(1.0)*fd.ds(tag, domain=mesh)):.5f}")
 rc = solve(mesh)
@@ -140,8 +141,8 @@ def line(tag, lc, r):
 
 head = f"{'caso':>14s} {'lc':>6s} {'lc_pesc':>7s} {'células':>8s} {'GL':>8s} {'F_top':>10s} {'|Ft+Fb|':>10s} {'|a-dF|':>10s} {'max s_V':>9s}"
 print(head)
-for lc in ((0.08, 0.02), (0.04, 0.01), (0.02, 0.005), (0.01, 0.0025)):
-    m = make_mesh(2, *lc)
+for l in (0.1, 0.05, 0.025, 0.0125):
+    m, _ = CreateMeshBody(l); lc = (l, 0.1 * l)      # no pescoço, o tamanho é 0.1*lc
     line("engastado P1", lc, solve(m)); line("deslizante P1", lc, solve(m, lateral_free=True))
 line("engastado P2", lc, solve(m, degree=2)); line("deslizante P2", lc, solve(m, lateral_free=True, degree=2))
 print(f"\nestimativa 1D (sem flexão): F = {F1D_2:.6f}")
@@ -156,7 +157,7 @@ print(f"\nestimativa 1D (sem flexão): F = {F1D_2:.6f}")
 #   torna o corpo mais flexível.
 # * $\sigma_V$ se concentra no pescoço, com máximo $\approx1{,}12$ no lado do arco. A tensão média ali é $F/0{,}0944\approx0{,}63$. O máximo é
 #   maior porque a flexão se soma à tração no lado curvo.
-# * Liberar $u_1$ no topo muda pouco: a força cai 0,2%, e no topo $u_1$ fica entre $-1{,}5\cdot10^{-3}$ e $1{,}1\cdot10^{-3}$
+# * Liberar $u_1$ no topo muda pouco: a força cai 0,2%, e no topo $u_1$ fica entre $-0{,}9\cdot10^{-3}$ e $1{,}7\cdot10^{-3}$
 #   (deformação local, sem translação apreciável). O corpo é simétrico em relação a $y=H/2$, e por isso quase não há
 #   força lateral a liberar. A rotação das extremidades
 #   continua bloqueada nos dois casos, e é ela que controla a flexão.
@@ -174,7 +175,7 @@ print(f"\nestimativa 1D (sem flexão): F = {F1D_2:.6f}")
 # %%
 print(head)
 for lc in ((0.12, 0.04), (0.09, 0.025), (0.06, 0.016), (0.045, 0.011)):
-    m3 = make_mesh(3, *lc)
+    m3 = make_mesh_3d(*lc)
     r3 = solve(m3)
     line("3D engastado", lc, r3)
 r3f = solve(m3, lateral_free=True)

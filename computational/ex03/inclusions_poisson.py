@@ -1,7 +1,13 @@
+"""Exercício 3: código do professor (`codigos-professor/inclusions_poisson.py`) completado.
+
+Mudanças: `GenerateMesh` recebe o tamanho de elemento `lc`; o resto do script virou a função `SolvePoisson`,
+com mu_A, mu_B, f, u_l e u_r como argumentos; as lacunas (Qright, Tinc) foram preenchidas.
+"""
 import firedrake as fd
 from firedrake.output import VTKFile 
 from firedrake import interpolate 
 
+import os
 import gmsh
 import numpy as np
 
@@ -15,18 +21,27 @@ inclusion_marker = 3
 background_marker = 2
 
 ninclusions = 3
-Lx = 2.0 #size in x-axis of rectangle
-Ly = 2.0 #size in y-axis of rectangle
-R1 = 0.25 #Radii of first circle (left)
-R2 = 0.15 #Radii of second circle (middle)
-R3 = 0.25 #Radii of third circle (right)
+Lx = 2.0
+Ly = 2.0
+R1 = 0.25
+R2 = 0.15
+R3 = 0.25
+centers = [(0.5, 1.0), (1.0, 1.5), (1.5, 1.0)]
+radii = [R1, R2, R3]
 
 #--------------------------------------------------------------------
 #--- Preprocess: Mesh generation, boundary and region identification
 
-def GenerateMesh():
+def GenerateMesh(lc=0.025):
+
+    # malhas já geradas são reaproveitadas
+    fname = f"malhas/inclusoes_lc{lc:g}.msh"
+    if os.path.exists(fname):
+        return fd.Mesh(fname)
+    os.makedirs("malhas", exist_ok=True)
 
     gmsh.initialize()
+    gmsh.option.setNumber("General.Terminal", 0)
 
     mass1 = np.pi*R1**2
     mass2 = np.pi*R2**2
@@ -49,8 +64,6 @@ def GenerateMesh():
 
         background_surfaces = []
         other_surfaces = []
-        # This part identifies each component of the domain (the circles and the square) and assign a group for them. 
-        # Import to assign muA and muB easier
         for domain in whole_domain[0]:
             com = gmsh.model.occ.getCenterOfMass(domain[0], domain[1])
             mass = gmsh.model.occ.getMass(domain[0], domain[1])
@@ -100,95 +113,82 @@ def GenerateMesh():
         gmsh.option.setNumber("Mesh.Algorithm", 2)
         gmsh.model.mesh.generate(2) 
     else:
-        gmsh.model.mesh.setSize(gmsh.model.getEntities(0), 0.025)
+        gmsh.model.mesh.setSize(gmsh.model.getEntities(0), lc)
         gmsh.model.mesh.generate(2)
         
-    gmsh.write("mesh.msh")
+    gmsh.write(fname)
     gmsh.finalize()
 
-    mesh = fd.Mesh("mesh.msh")
+    mesh = fd.Mesh(fname)
 
     return mesh
 #--------------------------------------------------------------------
 
-mesh = GenerateMesh()
+def SolvePoisson(mesh, muA=1.0, muB=1.0, f=0.0, uleft=100.0, uright=1.0, degree=1):
 
-Qh = fd.FunctionSpace(mesh, "DG", degree=0)
+    Qh = fd.FunctionSpace(mesh, "DG", degree=0)
 
-# Problem data
-muA = 1.0
-muB = 1.0
-f = 0.0
-uleft = 100.0
-uright = 1.0
-exact_problem = False # True if muA=muB and f = 0
-if np.isclose(muA, muB):
-    exact_problem = True
+    '''
+    The following lines define a piecewise constant function, being muA on the background and muB on the inclusions
+    It is a projection of a piecewise constant function onto the space of elementwise constant functions.
+    This is done for plotting purposes and also to use later on in the variational formulation of Poisson's problem
+    Projections will be discussed later on in the course
+    '''
+    mu = fd.TrialFunction(Qh)
+    vp = fd.TestFunction(Qh)
+    ap = mu*vp*fd.dx
+    Lp = fd.Constant(muA)*vp*fd.dx(background_marker)
+    for k in range(ninclusions): # Add the contribuition of each inclusion
+        Lp += fd.Constant(muB)*vp*fd.dx(inclusion_marker+k)
 
-'''
-The following lines define a piecewise constant function, being muA on the background and muB on the inclusions
-It is a projection of a piecewise constant function onto the space of elementwise constant functions.
-This is done for plotting purposes and also to use later on in the variational formulation of Poisson's problem
-Projections will be discussed later on in the course
-'''
-mu = fd.TrialFunction(Qh)
-vp = fd.TestFunction(Qh)
-ap = mu*vp*fd.dx
-Lp = fd.Constant(muA)*vp*fd.dx(background_marker)
-for k in range(ninclusions): # Add the contribuition of each inclusion
-    Lp += fd.Constant(muB)*vp*fd.dx(inclusion_marker+k)
+    muh = fd.Function(Qh, name='mu')
+    opts={"ksp_type": "preonly", "pc_type": "lu"}
+    fd.solve(ap==Lp, muh, bcs=[], solver_parameters=opts)
 
-muh = fd.Function(Qh, name='mu')
-opts={"ksp_type": "preonly", "pc_type": "lu"}
-fd.solve(ap==Lp, muh, bcs=[], solver_parameters=opts)
-VTKFile("Solutions/mu.pvd").write(muh)
+    # Poisson problem
 
-# Poisson problem
+    Vh = fd.FunctionSpace(mesh, "CG", degree=degree)
 
-Vh = fd.FunctionSpace(mesh, "CG", degree=1)
+    # Boundary conditions - Set Dirichlet values
+    bcs = [fd.DirichletBC(Vh, fd.Constant(uleft), left_wall), 
+           fd.DirichletBC(Vh, fd.Constant(uright), right_wall)]
 
-# Boundary conditions - Set Dirichlet values
-bcs = [fd.DirichletBC(Vh, fd.Constant(uleft), left_wall), 
-       fd.DirichletBC(Vh, fd.Constant(uright), right_wall)]
+    # Variational formulation
+    u, v = fd.TrialFunction(Vh), fd.TestFunction(Vh)
 
-# Variational formulation
-u, v = fd.TrialFunction(Vh), fd.TestFunction(Vh)
+    a = fd.inner(muh*fd.grad(u), fd.grad(v)) * fd.dx
+    x = fd.SpatialCoordinate(mesh)
+    source = fd.assemble(interpolate(fd.Constant(f), Qh)) # We interpolate the constant function onto the space of elementwise constants
+    L = source * v * fd.dx
 
-a = fd.inner(muh*fd.grad(u), fd.grad(v)) * fd.dx
-x = fd.SpatialCoordinate(mesh)
-source = fd.assemble(interpolate(fd.Constant(f), Qh)) # We interpolate the constant function onto the space of elementwise constants
-L = source * v * fd.dx
+    # Solve the problem
+    uh = fd.Function(Vh, name='uh')
+    opts={"ksp_type": "preonly", "pc_type": "lu", "pc_factor_mat_solver_type": "mumps"}
+    fd.solve(a==L, uh, bcs=bcs, solver_parameters=opts)
 
-# Solve the problem
-uh = fd.Function(Vh, name='uh')
-opts={"ksp_type": "preonly", "pc_type": "lu"}
-fd.solve(a==L, uh, bcs=bcs, solver_parameters=opts)
-VTKFile("Solutions/uh.pvd").write(uh)
+    # Balanço de energia. n é a normal externa: Qleft e Qright são int mu grad(u).n ds em cada parede
+    n = fd.FacetNormal(mesh)
+    Qleft  = fd.assemble((fd.inner(muh*fd.grad(uh),n) * fd.ds(left_wall)))
+    Qright = fd.assemble((fd.inner(muh*fd.grad(uh),n) * fd.ds(right_wall)))
+    gen = fd.assemble(source * fd.dx)
 
-# if(exact_problem):
-#     print('Error norms since analytical solution is available (muA=muB and f=0)')
-#     ue = uleft - (uleft - uright)*x[0]/Lx
-#     gradue = fd.as_vector([-(uleft - uright)/Lx, 0.0])
-#     errorL2 = fd.assemble(((uh - ue)**2) * fd.dx)
-#     errorH1 = errorL2 + ...
-#     print("    |-L2error=", np.sqrt(errorL2))
-#     print("    |-H1error=", np.sqrt(errorH1))
+    # Os mesmos fluxos de forma consistente (variacional): int_G mu du/dn w ds = a(uh, w) - (f, w),
+    # com w = 1 nos nós da parede G e 0 nos demais
+    def Qconsistent(wall):
+        w = fd.Function(Vh)
+        fd.DirichletBC(Vh, 1.0, wall).apply(w)
+        return fd.assemble(fd.inner(muh*fd.grad(uh), fd.grad(w)) * fd.dx - source * w * fd.dx)
 
-# # Compute effective mu
-# # ...
+    # Temperatura média nas inclusões
+    one = fd.assemble(interpolate(fd.Constant(1.0), Qh))
+    Tincav = []
+    for k in range(ninclusions):
+        area = fd.assemble((one * fd.dx(inclusion_marker+k)))
+        Tinc = fd.assemble(uh * fd.dx(inclusion_marker+k))
+        Tincav.append(Tinc/area)
 
-# print('Energy balance')
-# n = fd.FacetNormal(mesh)
-# Qleft  = fd.assemble((fd.inner(muh*fd.grad(uh),n) * fd.ds(left_wall)))
-# Qright = 
-# gen = fd.assemble(source * fd.dx)
-# print('Qin=', Qleft, '\nQout=', Qright, '\nPower=', gen)
-
-# print('Mean temperature at inclusions:')
-# one = fd.assemble(interpolate(fd.Constant(1.0), Qh))
-# Tincav = []
-# for k in range(ninclusions):
-#     area = fd.assemble((one * fd.dx(inclusion_marker+k)))
-#     Tinc = 
-#     Tincav.append(Tinc/area)
-#     print(f'T_%d= %f' %(k, Tincav[k]))
+    # Phi = calor que SAI pela parede = int -mu grad(u).n ds = -Q
+    return dict(u=uh, mu=muh, S=gen, Tmean=np.array(Tincav),
+                Phi_left=-Qleft, Phi_right=-Qright,
+                Phi_left_c=-Qconsistent(left_wall), Phi_right_c=-Qconsistent(right_wall),
+                hmax=mesh.cell_sizes.dat.data_ro.max(), ncells=mesh.num_cells())

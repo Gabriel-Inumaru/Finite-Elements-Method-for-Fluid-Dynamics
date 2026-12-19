@@ -1,60 +1,31 @@
-"""Solvers do Exercício 10: elasticidade (Navier) quase incompressível e Stokes misto.
+"""Exercício 10, itens 1-3: elasticidade (Navier) quase incompressível. Também calcula a malha deformada e a inf-sup discreta.
+
+Os dados do problema (carga, marcadores) são os de `solve_stokes.py`.
 
 Malha: fd.UnitSquareMesh / RectangleMesh, marcadores 1 = esquerda, 2 = direita, 3 = baixo, 4 = cima.
 """
 import numpy as np
 import firedrake as fd
+from solve_stokes import ProblemData, tags
 
 LU = {"ksp_type": "preonly", "pc_type": "lu", "pc_factor_mat_solver_type": "mumps"}
-BOTTOM, TOP = 3, 4
+BOTTOM, TOP = tags['Bottom'], tags['Top']
 
 
 def eps(u):
     return fd.sym(fd.grad(u))
 
 
-def traction(mesh):
-    x = fd.SpatialCoordinate(mesh)
-    return fd.as_vector([fd.Constant(0.0), -fd.exp(-20.0 * (x[0] - 0.5) ** 2)])
-
-
 def solve_elasticity(mesh, lam, degree=1, mu=1.0):
     V = fd.VectorFunctionSpace(mesh, "CG", degree)
     u, v = fd.TrialFunction(V), fd.TestFunction(V)
     a = (2 * fd.Constant(mu) * fd.inner(eps(u), eps(v)) + fd.Constant(lam) * fd.div(u) * fd.div(v)) * fd.dx
-    L = fd.dot(traction(mesh), v) * fd.ds(TOP, degree=8)
+    L = fd.dot(ProblemData(mesh)[1], v) * fd.ds(TOP, degree=8)
     uh = fd.Function(V, name="u")
     fd.solve(a == L, uh, bcs=fd.DirichletBC(V, fd.Constant((0.0, 0.0)), BOTTOM), solver_parameters=LU)
     p = fd.Function(fd.FunctionSpace(mesh, "DG", 0), name="p_lambda")
     p.project(-fd.Constant(lam) * fd.div(uh))
     return uh, p
-
-
-def solve_stokes(mesh, k=2, stab=False, sign=+1, mu=1.0):
-    """Par P_k-P_1. stab=True soma  sum_K tau_K (R(u,p), P(v,q))_K, com
-    R = -div(2 mu eps(u)) + grad p - f,  P = sign*div(2 mu eps(v)) + grad q,  tau_K = h_K^2/(4 k mu).
-
-    Como a equação da continuidade entra com +q div u, o termo estabilizador também entra com sinal +."""
-    V = fd.VectorFunctionSpace(mesh, "CG", k)
-    Q = fd.FunctionSpace(mesh, "CG", 1)
-    W = V * Q
-    u, p = fd.TrialFunctions(W)
-    v, q = fd.TestFunctions(W)
-    mu = fd.Constant(mu)
-    f = fd.Constant((0.0, 0.0))
-    a = (2 * mu * fd.inner(eps(u), eps(v)) - p * fd.div(v) + q * fd.div(u)) * fd.dx
-    L = fd.dot(f, v) * fd.dx + fd.dot(traction(mesh), v) * fd.ds(TOP, degree=8)
-    if stab:
-        tau = fd.CellDiameter(mesh) ** 2 / (4 * k * mu)
-        R = -fd.div(2 * mu * eps(u)) + fd.grad(p)
-        P = sign * fd.div(2 * mu * eps(v)) + fd.grad(q)
-        a += tau * fd.inner(R, P) * fd.dx
-        L += tau * fd.inner(f, P) * fd.dx
-    w = fd.Function(W)
-    fd.solve(a == L, w, bcs=fd.DirichletBC(W.sub(0), fd.Constant((0.0, 0.0)), BOTTOM), solver_parameters=LU)
-    uh, ph = w.subfunctions
-    uh.rename("velocity"); ph.rename("pressure")
-    return uh, ph
 
 
 def deformed(uh):

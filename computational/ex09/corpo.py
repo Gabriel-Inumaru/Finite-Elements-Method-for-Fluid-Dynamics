@@ -1,6 +1,6 @@
-"""Malhas (2D e 3D) e solver de elasticidade linear do Exercício 9.
+"""Solver de elasticidade linear (2D e 3D) e malha 3D do Exercício 9.
 
-O perfil 2D é o de `create_body_2d.py`: 0 <= y <= 2.4, largura 0.4 nas extremidades e
+A malha 2D vem de `create_body_2d.py` (código do professor): 0 <= y <= 2.4, largura 0.4 nas extremidades e
 um arco de raio 1.2 que forma o pescoço. A malha 3D é a revolução do perfil em torno de x = 0.
 """
 import os
@@ -27,9 +27,9 @@ def width(y):
     return np.where(np.abs(y - H / 2) <= 2 * Hb, arc, Db)
 
 
-def make_mesh(dim, lc, lc_neck, fname=None):
+def make_mesh_3d(lc, lc_neck, fname=None):
     """lc: tamanho longe do pescoço; lc_neck: tamanho no pescoço (variação linear em |y - H/2|)."""
-    fname = fname or f"malhas/corpo{dim}d_{lc:g}_{lc_neck:g}.msh"
+    fname = fname or f"malhas/corpo3d_{lc:g}_{lc_neck:g}.msh"
     os.makedirs("malhas", exist_ok=True)
     if not os.path.exists(fname):
         gmsh.initialize()
@@ -41,12 +41,11 @@ def make_mesh(dim, lc, lc_neck, fname=None):
                   occ.addCircleArc(P[3], c, P[4]), occ.addLine(P[4], P[5]), occ.addLine(P[5], P[6]),
                   occ.addLine(P[6], P[0])]
         s = occ.addPlaneSurface([occ.addCurveLoop(curves)])
-        if dim == 3:
-            occ.revolve([(2, s)], 0, 0, 0, 0, 1, 0, 2 * np.pi)
-            occ.remove([(2, s)])
+        occ.revolve([(2, s)], 0, 0, 0, 0, 1, 0, 2 * np.pi)
+        occ.remove([(2, s)])
         occ.remove([(0, c)])
         occ.synchronize()
-        bulk = gmsh.model.getEntities(dim)
+        bulk = gmsh.model.getEntities(3)
         bnd = gmsh.model.getBoundary(bulk, oriented=False)
         groups = {BOTTOM: [], TOP: [], FREE: []}
         for d, t in bnd:
@@ -54,15 +53,15 @@ def make_mesh(dim, lc, lc_neck, fname=None):
             key = BOTTOM if b[4] < 1e-4 else TOP if b[1] > H - 1e-4 else FREE
             groups[key].append(t)
         for k, ts in groups.items():
-            gmsh.model.addPhysicalGroup(dim - 1, ts, k)
-        gmsh.model.addPhysicalGroup(dim, [t for _, t in bulk], 1)
+            gmsh.model.addPhysicalGroup(2, ts, k)
+        gmsh.model.addPhysicalGroup(3, [t for _, t in bulk], 1)
         fld = gmsh.model.mesh.field
         f = fld.add("MathEval")
         fld.setString(f, "F", f"{lc_neck}+({lc}-{lc_neck})*Abs(y-{H/2})/{H/2}")
         fld.setAsBackgroundMesh(f)
         for o in ("MeshSizeExtendFromBoundary", "MeshSizeFromPoints", "MeshSizeFromCurvature"):
             gmsh.option.setNumber("Mesh." + o, 0)
-        gmsh.model.mesh.generate(dim)
+        gmsh.model.mesh.generate(3)
         gmsh.write(fname)
         gmsh.finalize()
     return fd.Mesh(fname)

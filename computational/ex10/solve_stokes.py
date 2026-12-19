@@ -1,6 +1,10 @@
+"""Exercício 10: código do professor (`codigos-professor/solve_stokes.py`) completado.
+
+Mudanças: as lacunas da forma F foram preenchidas; os dados viraram a função `ProblemData(msh)`, para usar outras malhas;
+o grau k da velocidade é argumento (pares P_k-P_1); o termo estabilizador do item 5 é opcional.
+"""
 import firedrake as fd
 from firedrake.output import VTKFile 
-from firedrake.__future__ import interpolate 
 import numpy as np
 
 # Finite element mesh
@@ -12,25 +16,25 @@ tags = {'Bottom': 3, 'Top': 4, 'Left': 1, 'Right': 2}
 def viscosity(u):
     return fd.Constant(1.0)
 
-x = fd.SpatialCoordinate(mymesh)
+def ProblemData(msh):
+    x = fd.SpatialCoordinate(msh)
+    body_force = fd.as_vector([fd.Constant(0.0), fd.Constant(0.0)])
+    surface_force = fd.as_vector([fd.Constant(0.0), -fd.exp(-20.0*(x[0]-0.5*Lx)**2)])
+    noslip = fd.as_vector([fd.Constant(0.0), fd.Constant(0.0)])
+    mybcs = {'Bottom': noslip}
+    return body_force, surface_force, mybcs
 
-body_force = fd.as_vector([fd.Constant(0.0), fd.Constant(0.0)])
-surface_force = fd.as_vector([fd.Constant(0.0), -fd.exp(-20.0*(x[0]-0.5*Lx)**2)])
-noslip = fd.as_vector([fd.Constant(0.0), fd.Constant(0.0)])
+def epsilon(u):
+    return fd.sym(fd.grad(u))
 
-mybcs = {'Bottom': noslip}
+def SolveStokes(msh, bf, sf, bcs, k=2, stab=False, sign=1, save=None):
+    """Par P_k-P_1. stab=True soma sum_K tau_K (R(u,p), P(v,q))_K, com R = -div(2 mu eps(u)) + grad p - f,
+    P = sign*div(2 mu eps(v)) + grad q e tau_K = h_K^2/(4 k mu). Devolve (u, p)."""
 
-def SolveStokes(msh, bf, sf, bcs):
-
-    P2 = fd.VectorElement('Lagrange', 'triangle', 2)
+    Pk = fd.VectorElement('Lagrange', 'triangle', k)
     P1 = fd.FiniteElement('Lagrange', 'triangle', 1)
-    TH = fd.MixedElement([P2,P1]) # Taylor-Hood
+    TH = fd.MixedElement([Pk,P1]) # Taylor-Hood se k = 2
     Vh = fd.FunctionSpace(msh, TH)
-    
-    # Alternative way of defining it
-    #P2 = fd.VectorFunctionSpace(msh, family="CG", degree=2)
-    #P1 = fd.FunctionSpace(msh, family="CG", degree=1)
-    #Vh = P2 * P1
 
     bclst = []
     for key in bcs:
@@ -42,19 +46,27 @@ def SolveStokes(msh, bf, sf, bcs):
     
     mu = viscosity(u)
     
-    F  = 
-    F -= 
-    F -= 
+    F  = 2*mu*fd.inner(epsilon(u), epsilon(v))*fd.dx - p*fd.div(v)*fd.dx + q*fd.div(u)*fd.dx
+    F -= fd.dot(bf, v)*fd.dx
+    F -= fd.dot(sf, v)*fd.ds(tags['Top'], degree=8)
+    if stab:
+        tau = fd.CellDiameter(msh)**2/(4*k*mu)
+        R = -fd.div(2*mu*epsilon(u)) + fd.grad(p) - bf
+        P = sign*fd.div(2*mu*epsilon(v)) + fd.grad(q)
+        F += tau*fd.inner(R, P)*fd.dx
     Jac = fd.derivative(F, sol)
-    opts={"ksp_type": "preonly", "pc_type": "lu", "pc_factor_mat_solver_type": "mumps", "ksp_monitor": None}
+    # o problema é linear: "ksponly" faz uma única solução do sistema
+    opts={"snes_type": "ksponly", "ksp_type": "preonly", "pc_type": "lu", "pc_factor_mat_solver_type": "mumps"}
     fd.solve(F == 0, sol, bcs=bclst, J=Jac, solver_parameters=opts)
-    
-    sol.sub(0).rename("Velocity")
-    VTKFile("velocity.pvd").write(sol.sub(0))
-    sol.sub(0).rename("Pressure")
-    VTKFile("pressure.pvd").write(sol.sub(1))
 
-    return
+    uh, ph = sol.subfunctions
+    uh.rename("Velocity")
+    ph.rename("Pressure")
+    if save:
+        VTKFile(f"{save}_u.pvd").write(uh)
+        VTKFile(f"{save}_p.pvd").write(ph)
 
-SolveStokes(mymesh, body_force, surface_force, mybcs)
+    return uh, ph
 
+if __name__ == "__main__":
+    SolveStokes(mymesh, *ProblemData(mymesh), save="paraview/stokes_P2P1")

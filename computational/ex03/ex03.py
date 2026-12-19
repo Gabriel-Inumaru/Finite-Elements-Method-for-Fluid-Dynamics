@@ -9,7 +9,7 @@
 # com $\mu=\mu_A$ no fundo e $\mu=\mu_B$ em três inclusões circulares $\omega_i$: centros $(0{,}5;1)$, $(1;1{,}5)$ e
 # $(1{,}5;1)$, raios $0{,}25$, $0{,}15$ e $0{,}25$.
 #
-# O código está em `inclusoes.py`, construído a partir do script base `inclusions_poisson.py` (cópia nesta pasta).
+# O código está em `inclusions_poisson.py`, que é o script do professor com as lacunas preenchidas (original em `codigos-professor/`).
 # Usamos a mesma geometria e os mesmos marcadores, com o tamanho de elemento como parâmetro, os fluxos e as
 # temperaturas médias.
 
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import firedrake as fd
 from firedrake.output import VTKFile
 from firedrake.pyplot import tripcolor, tricontour
-from inclusoes import generate_mesh, solve, Lx, Ly, radii, ninclusions, inclusion_marker
+from inclusions_poisson import GenerateMesh, SolvePoisson, Lx, Ly, radii, ninclusions, inclusion_marker
 
 os.makedirs("figuras", exist_ok=True)
 os.makedirs("paraview", exist_ok=True)
@@ -71,8 +71,8 @@ os.makedirs("paraview", exist_ok=True)
 # %%
 uleft, uright = 100.0, 1.0
 for lc in (0.1, 0.05, 0.025):
-    mesh = generate_mesh(lc)
-    r = solve(mesh, muA=1.0, muB=1.0, f=0.0, uleft=uleft, uright=uright)
+    mesh = GenerateMesh(lc)
+    r = SolvePoisson(mesh, muA=1.0, muB=1.0, f=0.0, uleft=uleft, uright=uright)
     uh = r["u"]
     x = fd.SpatialCoordinate(mesh)
     ue = uleft - (uleft - uright) * x[0] / Lx
@@ -82,8 +82,8 @@ for lc in (0.1, 0.05, 0.025):
     print(f"lc = {lc:5.3f} ({r['ncells']:6d} triângulos):  |-L2error = {np.sqrt(errorL2):.3e}"
           f"   |-H1error = {np.sqrt(errorH1):.3e}")
 
-mesh = generate_mesh(0.025)
-r1 = solve(mesh, 1.0, 1.0, 0.0, uleft, uright)
+mesh = GenerateMesh(0.025)
+r1 = SolvePoisson(mesh, 1.0, 1.0, 0.0, uleft, uright)
 VTKFile("paraview/u_muB1.pvd").write(r1["u"])
 fig, ax = plt.subplots(figsize=(5.5, 4.5))
 c = tripcolor(r1["u"], axes=ax, cmap="coolwarm"); fig.colorbar(c, ax=ax)
@@ -110,7 +110,7 @@ situ = {1: dict(f=0.0, uleft=100.0, uright=1.0), 2: dict(f=100.0, uleft=0.0, uri
 res = {}
 for s, d in situ.items():
     for muB in muBs:
-        res[s, muB] = solve(mesh, muA=1.0, muB=muB, **d)
+        res[s, muB] = SolvePoisson(mesh, muA=1.0, muB=muB, **d)
         VTKFile(f"paraview/u_sit{s}_muB{muB:g}.pvd").write(res[s, muB]["u"])
 
 fig, axs = plt.subplots(2, len(muBs), figsize=(3.2 * len(muBs), 6.4))
@@ -184,7 +184,7 @@ for muB in muBs:
 muB_dense = np.logspace(-3, 4, 15)
 me_dense = []
 for muB in muB_dense:
-    r = solve(mesh, 1.0, muB, **situ[1])
+    r = SolvePoisson(mesh, 1.0, muB, **situ[1])
     me_dense.append(abs(r["Phi_left_c"]) / Ly / (99.0 / Lx))
 fig, axs = plt.subplots(1, 2, figsize=(11, 4))
 axs[0].semilogx(muB_dense, me_dense, "o-")
@@ -192,7 +192,7 @@ axs[0].set_xlabel(r"$\mu_B/\mu_A$"); axs[0].set_ylabel(r"$\mu_{\mathrm{eff}}$");
 axs[0].set_title("Condutividade efetiva (situação 1)")
 hs, ed, ec = [], [], []
 for lc in (0.2, 0.1, 0.05, 0.025, 0.0125):
-    m = generate_mesh(lc); r = solve(m, 1.0, 1e2, **situ[2])
+    m = GenerateMesh(lc); r = SolvePoisson(m, 1.0, 1e2, **situ[2])
     hs.append(r["hmax"]); ed.append(abs(r["Phi_left"] + r["Phi_right"] - r["S"]) / r["S"])
     ec.append(abs(r["Phi_left_c"] + r["Phi_right_c"] - r["S"]) / r["S"] + 1e-16)
 axs[1].loglog(hs, ed, "o-", label="fluxo direto")
@@ -227,10 +227,10 @@ fig.tight_layout(); fig.savefig("figuras/ex03_fluxos.png", dpi=130); plt.show()
 # não pela fórmula $\pi r_i^2$, para que a média de uma constante seja exatamente a constante.
 
 # %%
-mesh = generate_mesh(0.025)
+mesh = GenerateMesh(0.025)
 Tbar = {}
 for s in (1, 2):
-    r = solve(mesh, 1.0, 1e4, **situ[s])
+    r = SolvePoisson(mesh, 1.0, 1e4, **situ[s])
     Tbar[s] = r["Tmean"]
     # variação dentro de cada inclusão: max - min dos valores nodais de u_h nas células da inclusão
     print(f"Situação {s}, mu_B/mu_A = 1e4:")
@@ -253,13 +253,13 @@ json.dump({"situacao1_muB1e4_lc0.025": list(Tbar[1]), "situacao2_muB1e4_lc0.025"
 # %%
 lcs = [0.2, 0.1, 0.05, 0.025, 0.0125, 0.00625]
 lc_ref = 0.004
-mref = generate_mesh(lc_ref)
+mref = GenerateMesh(lc_ref)
 for s in (1, 2):
-    Tref = solve(mref, 1.0, 1e4, **situ[s])["Tmean"]
+    Tref = SolvePoisson(mref, 1.0, 1e4, **situ[s])["Tmean"]
     print(f"Situação {s}: referência (lc={lc_ref}) T = {Tref}")
     H, E = [], []
     for lc in lcs:
-        r = solve(generate_mesh(lc), 1.0, 1e4, **situ[s])
+        r = SolvePoisson(GenerateMesh(lc), 1.0, 1e4, **situ[s])
         H.append(r["hmax"]); E.append(np.abs(r["Tmean"] - Tref))
     E = np.array(E)
     print(f"  {'lc':>8s} {'h_max':>8s} " + " ".join(f"{'|err T'+str(k+1)+'|':>11s}" for k in range(3)))

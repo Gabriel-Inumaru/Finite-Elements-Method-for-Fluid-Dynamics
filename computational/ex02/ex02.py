@@ -24,20 +24,83 @@ os.makedirs("figuras", exist_ok=True)
 # ## 1. Normas da solução $u_d$ do Exercício 1
 #
 # Resolvemos de novo o problema do duto ($-\nabla\cdot(\mu\nabla u)=1$, $u=0$ no contorno) e calculamos as normas
-# de duas formas: (a) com `inner`, (b) escrevendo as derivadas componente a componente (`ud.dx(0)`, `ud.dx(1)`).
+# com a `solver_poisson` do notebook do professor (`codigos-professor/02_basic_poisson_norm.ipynb`). Fazemos isso de duas formas: (a) com `inner`, (b) escrevendo as derivadas componente a componente (`ud.dx(0)`, `ud.dx(1)`).
 
 # %%
-def solve_duct(N, variable_mu):
-    msh = fd.RectangleMesh(N, N, 1.0, 1.0)
-    V = fd.FunctionSpace(msh, "CG", 1)
-    u, v = fd.TrialFunction(V), fd.TestFunction(V)
-    x = fd.SpatialCoordinate(msh)
-    mu = (0.01 + fd.exp(-100 * ((x[0] - 0.5) ** 2 + (x[1] - 0.5) ** 2))) if variable_mu else fd.Constant(1.0)
-    ud = fd.Function(V)
-    fd.solve(fd.inner(mu * fd.grad(u), fd.grad(v)) * fd.dx == fd.Constant(1.0) * v * fd.dx, ud,
-             bcs=fd.DirichletBC(V, 0.0, "on_boundary"),
-             solver_parameters={"ksp_type": "preonly", "pc_type": "lu"})
-    return msh, ud
+def solver_poisson(mesh, domain_geo,mu_expression, flag_gmsh = False):
+
+  # Extract the spatial domain coordinates
+  x  = fd.SpatialCoordinate(mesh)
+
+  # Finite element space
+  CG1 = fd.FunctionSpace(mesh, "CG", degree = 1)  # Continuous pieciwise linear functions
+  DG0 = fd.FunctionSpace(mesh, "DG", degree = 0)  # Discontinuous pieciwise constant functions
+
+  # Test and Trial functions
+  u = fd.TrialFunction(CG1)
+  v = fd.TestFunction(CG1)
+
+  # Boundary conditions
+  u_boundary = fd.Constant(0.0)
+  bc = fd.DirichletBC(CG1, u_boundary, "on_boundary")
+
+  # Source term
+  f = fd.Constant(1.0)
+
+  # Permeability
+  if mu_expression == 'constant':
+    mu_exp = fd.Constant(1.0)
+    mu = fd.Function(CG1)
+    mu.interpolate(mu_exp)
+
+  elif mu_expression == 'gaussian':
+    mu = fd.Function(CG1)
+    A = fd.Constant(0.01)
+    B = fd.Constant(100)
+
+    if domain_geo == 'square':
+      mu_exp = A + fd.exp(-B*((x[0]-0.5)**2 + (x[1]-0.5)**2))
+      mu.interpolate(mu_exp)
+
+    elif domain_geo == 'disk':
+      mu_exp = A + fd.exp(-B*((x[0])**2 + (x[1])**2))
+      mu.interpolate(mu_exp)
+
+    else:
+      raise ValueError("domain_geo not recognized")
+
+  else:
+    raise ValueError("mu_expression not recognized")
+
+  # Bilinear form (lhs) and linear form (rhs)
+  a  = fd.inner(mu_exp * fd.grad(u), fd.grad(v)) * fd.dx
+  L  = fd.inner(f, v) * fd.dx
+
+  # Solve the problem
+  uh = fd.Function(CG1)
+  opts={"ksp_type": "preonly", "pc_type": "lu"}
+  fd.solve(a==L, uh, bcs=[bc], solver_parameters=opts)
+
+  # Compute the shear stress
+  tau = mu_exp*fd.grad(uh)
+  tau_norm2 = fd.project(fd.sqrt(fd.inner(tau,tau)), DG0)
+
+  # Compute the wall shear stress
+  n = fd.FacetNormal(mesh)
+  Wss = (fd.inner(tau,n) * fd.ds if flag_gmsh == False else fd.inner(tau,n) * fd.ds(0))
+  # print(f'Wall shear stress: {fd.assemble(Wss)}')
+
+  # Computing some norms
+  # Using firedrake functions
+  uh_L2 = fd.norm(uh, 'L2')
+  uh_H1 = fd.norm(uh, 'H1')
+
+  # Programming manually
+  L2_norm = np.sqrt(fd.assemble(fd.inner(uh,uh)*fd.dx))
+  # H1_norm = np.sqrt(fd.assemble((fd.inner(uh,uh) + fd.inner(fd.grad(uh),fd.grad(uh)))*fd.dx))
+  H1_norm = np.sqrt(fd.assemble((fd.inner(uh,uh) + uh.dx(0)**2 + uh.dx(1)**2)*fd.dx))
+
+  return uh, mu, tau_norm2 , Wss, uh_L2, uh_H1, L2_norm, H1_norm
 
 
 def norms_inner(ud):
@@ -56,11 +119,14 @@ def norms_components(ud):
 
 for variable_mu in (False, True):
     print("mu(x) da Eq. (1.36)" if variable_mu else "mu = 1")
+    mu_expression = 'gaussian' if variable_mu else 'constant'
     print(f"  {'N':>4s} {'elementos':>9s} {'L2 (inner)':>12s} {'L2 (comp.)':>12s} {'H1 (inner)':>12s} {'H1 (comp.)':>12s}")
     for N in (4, 8, 16, 32, 64, 128):
-        msh, ud = solve_duct(N, variable_mu)
+        msh = fd.RectangleMesh(N, N, 1, 1, quadrilateral=False)
+        ud, mu, tau_norm2, Wss, uh_L2, uh_H1, L2_norm, H1_norm = solver_poisson(msh, 'square', mu_expression)
         a, b = norms_inner(ud)
         c, d = norms_components(ud)
+        assert np.allclose([a, b, a, b], [uh_L2, uh_H1, L2_norm, H1_norm])   # fd.norm e normas da solver_poisson
         print(f"  {N:4d} {msh.num_cells():9d} {a:12.6e} {c:12.6e} {b:12.6e} {d:12.6e}")
 
 # %% [markdown]
@@ -138,16 +204,34 @@ for deg in (1, 2):
 #
 # Ou seja, $(\sin mx,\sin nx)_{L^2(-\pi,\pi)}=\pi\,\delta_{mn}$: as funções seno formam um sistema ortogonal.
 #
-# **No Firedrake.** Interpolamos $u$ e $v$ em P1 (e P2) numa malha de $N$ elementos e montamos $\int u_h v_h\,dx$.
+# **No Firedrake.** Usamos a função `orthogonality` do professor, com o número de elementos e o grau como argumentos. Interpolamos $u$ e $v$ em P1 (e P2) numa malha de $N$ elementos e montamos $\int u_h v_h\,dx$.
 
 # %%
-def inner_sin(m, n, N, deg):
-    msh = fd.IntervalMesh(N, -np.pi, np.pi)
-    x = fd.SpatialCoordinate(msh)[0]
-    V = fd.FunctionSpace(msh, "CG", deg)
-    uh = fd.Function(V).interpolate(fd.sin(m * x))
-    vh = fd.Function(V).interpolate(fd.sin(n * x))
-    return fd.assemble(uh * vh * fd.dx)
+def orthogonality(m,n,N=64,degree=1):
+  # Define limits of the interval
+  Xi, Xf = -np.pi, np.pi
+  # Define the finite element mesh
+  mesh = fd.IntervalMesh(N, Xi, Xf)
+  # Extract the coordinates
+  x = fd.SpatialCoordinate(mesh)
+
+  # Define the finite element space
+  CG1 = fd.FunctionSpace(mesh, "CG", degree = degree)
+
+  # Define the two functions
+  u, v =  fd.Function(CG1), fd.Function(CG1)
+  u.interpolate(fd.sin(m*x[0]))
+  v.interpolate(fd.sin(n*x[0]))
+
+  # Compute the L2-inner product of u and v
+  uv_L2inner = fd.assemble(fd.inner(u,v)*fd.dx)
+
+  # Extract the values of x, u and v
+  x_values = mesh.coordinates.dat.data
+  u_values = u.dat.data
+  v_values = v.dat.data
+
+  return x_values, u_values, v_values, uv_L2inner
 
 
 pairs = [(1, 1), (1, 2), (2, 2), (3, 5), (4, 4)]
@@ -158,7 +242,7 @@ for deg, mk in ((1, "o-"), (2, "s--")):
     print(f"  {'(m,n)':>7s} " + " ".join(f"N={N:<9d}" for N in Ns) + "  exato")
     for (m, n) in pairs:
         exact = np.pi if m == n else 0.0
-        vals = [inner_sin(m, n, N, deg) for N in Ns]
+        vals = [orthogonality(m, n, N, deg)[3] for N in Ns]
         print(f"  {str((m, n)):>7s} " + " ".join(f"{v:<11.3e}" for v in vals) + f"  {exact:.6f}")
         if m == n:
             ax.loglog([2 * np.pi / N for N in Ns], [abs(v - exact) for v in vals], mk, label=f"P{deg}, m=n={m}")

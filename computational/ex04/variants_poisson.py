@@ -1,7 +1,13 @@
+"""Exercício 4: código do professor (`codigos-professor/variants_poisson.py`) completado.
+
+Mudanças: `GenerateMesh` recebe o tamanho `r`; o resto do script virou a função `SolvePoisson`, com os dados do
+problema como argumentos; as lacunas (condições nos furos 2 e 3, termos h_t e h_b de L) foram preenchidas.
+"""
 import firedrake as fd
 from firedrake.output import VTKFile 
-from firedrake.__future__ import interpolate 
+from firedrake import interpolate 
 
+import os
 import gmsh
 import numpy as np
 
@@ -23,15 +29,24 @@ Ly = 2.0
 R1 = 0.25
 R2 = 0.15
 R3 = 0.25
+centers = [(0.5, 1.0), (1.0, 1.5), (1.5, 1.0)]
+radii = [R1, R2, R3]
 
 gdim = 2
 
 #--------------------------------------------------------------------
 #--- Preprocess: Mesh generation, boundary and region identification
 
-def GenerateMesh():
+def GenerateMesh(r=0.01):
+
+    # malhas já geradas são reaproveitadas
+    fname = f"malhas/furos_r{r:g}.msh"
+    if os.path.exists(fname):
+        return fd.Mesh(fname)
+    os.makedirs("malhas", exist_ok=True)
 
     gmsh.initialize()
+    gmsh.option.setNumber("General.Terminal", 0)
 
     # We create one rectangle and the circular inclusion
     rectangle = gmsh.model.occ.addRectangle(0, 0, 0, Lx, Ly)
@@ -89,7 +104,6 @@ def GenerateMesh():
     gmsh.model.occ.synchronize()
 
     if(True):
-        r = 0.01
         res_min = r
         res_max = 4 * r
         gmsh.model.mesh.field.add("Distance", 1)
@@ -111,47 +125,41 @@ def GenerateMesh():
         gmsh.model.mesh.setSize(gmsh.model.getEntities(0), 0.1)
         gmsh.model.mesh.generate(2)
         
-    gmsh.write("mesh.msh")
+    gmsh.write(fname)
     gmsh.finalize()
-    mesh = fd.Mesh("mesh.msh")
+    mesh = fd.Mesh(fname)
 
     return mesh
 #--------------------------------------------------------------------
 
-mesh = GenerateMesh()
+def SolvePoisson(mesh, mu=1.0, gamma=0.0, f=0.0, uleft=100.0, uright=1.0, ui=(0.0, 0.0, 0.0), ht=0.0, hb=0.0):
+    """f, gamma, ht e hb: números ou funções de x. ui: lista (T1, T2, T3) ou função g(x, i), i = 1, 2, 3."""
 
-# Material parameters and boundary values
-mu = fd.Constant(1.0)
-gamma = fd.Constant(0.0)
-source = fd.Constant(0.0)
-uleft = 100.0
-uright = 1.0
-T1 = ...
-T2 = ...
-T3 = ...
-ht = fd.Constant(0.0)
-hb = fd.Constant(0.0)
+    Vh = fd.FunctionSpace(mesh, "CG", degree=1)
+    x = fd.SpatialCoordinate(mesh)
 
-Vh = fd.FunctionSpace(mesh, "CG", degree=1)
+    # Material parameters and boundary values
+    data = lambda c: c(x) if callable(c) else fd.Constant(c)
+    mu, gamma, source, ht, hb = data(mu), data(gamma), data(f), data(ht), data(hb)
+    T1, T2, T3 = [ui(x, i) if callable(ui) else fd.Constant(ui[i-1]) for i in (1, 2, 3)]
 
-# Set Dirchlet values
-bcs = []
-bcs.append(fd.DirichletBC(Vh, fd.Constant(uleft), left_wall))
-bcs.append(fd.DirichletBC(Vh, fd.Constant(uright), right_wall))
-bcs.append(fd.DirichletBC(Vh, fd.Constant(T1), hole1_wall))
-...
-...
+    # Set Dirchlet values
+    bcs = []
+    bcs.append(fd.DirichletBC(Vh, fd.Constant(uleft), left_wall))
+    bcs.append(fd.DirichletBC(Vh, fd.Constant(uright), right_wall))
+    bcs.append(fd.DirichletBC(Vh, T1, hole1_wall))
+    bcs.append(fd.DirichletBC(Vh, T2, hole2_wall))
+    bcs.append(fd.DirichletBC(Vh, T3, hole3_wall))
 
+    # Variational formulation
+    u, v = fd.TrialFunction(Vh), fd.TestFunction(Vh)
 
-# Variational formulation
-x = fd.SpatialCoordinate(mesh) 
-u, v = fd.TrialFunction(Vh), fd.TestFunction(Vh)
+    a = fd.inner(mu*fd.grad(u), fd.grad(v))*fd.dx + fd.inner(gamma*u,v)*(fd.ds(bottom_wall) + fd.ds(top_wall))
+    L = source * v * fd.dx + ht * v * fd.ds(top_wall) + hb * v * fd.ds(bottom_wall)
 
-a = fd.inner(mu*fd.grad(u), fd.grad(v))*fd.dx + fd.inner(gamma*u,v)*(fd.ds(0) + fd.ds(2))
-L = source * v * fd.dx + ...
+    # Solve the problem
+    uh = fd.Function(Vh, name='Temperature')
+    opts={"ksp_type": "preonly", "pc_type": "lu"}
+    fd.solve(a==L, uh, bcs=bcs, solver_parameters=opts)
 
-# Solve the problem
-uh = fd.Function(Vh, name='Temperature')
-opts={"ksp_type": "preonly", "pc_type": "lu"}
-fd.solve(a==L, uh, bcs=bcs, solver_parameters=opts)
-VTKFile("temperature.pvd").write(uh)
+    return uh

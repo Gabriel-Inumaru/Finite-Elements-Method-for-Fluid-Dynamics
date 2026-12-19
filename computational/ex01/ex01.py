@@ -53,9 +53,10 @@ print("marcadores de contorno:", sorted(msh.exterior_facets.unique_markers))
 # %% [markdown]
 # ## 2–4. Solver com viscosidade variável
 #
-# A função abaixo monta e resolve o problema para um $\mu$ dado, e calcula
+# A função `solver_poisson` é a do notebook do professor (`codigos-professor/02_basic_poisson_norm.ipynb`), sem alterações.
+# Ela generaliza o `basic_poisson.py`: # monta e resolve o problema para um $\mu$ dado, e calcula
 #
-# * o campo de tensão cisalhante $\boldsymbol\tau=\mu\nabla u_h$ e sua norma $\|\boldsymbol\tau\|_2$ interpolada em DG0;
+# * o campo de tensão cisalhante $\boldsymbol\tau=\mu\nabla u_h$ e sua norma $\|\boldsymbol\tau\|_2$ projetada em DG0;
 # * a tensão total na parede $W_{ss}=\int_{\partial\Omega}\boldsymbol\tau\cdot\mathbf n\,ds$.
 #
 # **Verificação.** Integrando a EDP em $\Omega$ e usando o teorema da divergência,
@@ -63,50 +64,101 @@ print("marcadores de contorno:", sorted(msh.exterior_facets.unique_markers))
 # **para qualquer** $\mu$. Isso serve de teste: o valor discreto deve tender a $-1$ com o refinamento.
 
 # %%
-def mu_const(x):
-    return fd.Constant(1.0)
+def solver_poisson(mesh, domain_geo,mu_expression, flag_gmsh = False):
+
+  # Extract the spatial domain coordinates
+  x  = fd.SpatialCoordinate(mesh)
+
+  # Finite element space
+  CG1 = fd.FunctionSpace(mesh, "CG", degree = 1)  # Continuous pieciwise linear functions
+  DG0 = fd.FunctionSpace(mesh, "DG", degree = 0)  # Discontinuous pieciwise constant functions
+
+  # Test and Trial functions
+  u = fd.TrialFunction(CG1)
+  v = fd.TestFunction(CG1)
+
+  # Boundary conditions
+  u_boundary = fd.Constant(0.0)
+  bc = fd.DirichletBC(CG1, u_boundary, "on_boundary")
+
+  # Source term
+  f = fd.Constant(1.0)
+
+  # Permeability
+  if mu_expression == 'constant':
+    mu_exp = fd.Constant(1.0)
+    mu = fd.Function(CG1)
+    mu.interpolate(mu_exp)
+
+  elif mu_expression == 'gaussian':
+    mu = fd.Function(CG1)
+    A = fd.Constant(0.01)
+    B = fd.Constant(100)
+
+    if domain_geo == 'square':
+      mu_exp = A + fd.exp(-B*((x[0]-0.5)**2 + (x[1]-0.5)**2))
+      mu.interpolate(mu_exp)
+
+    elif domain_geo == 'disk':
+      mu_exp = A + fd.exp(-B*((x[0])**2 + (x[1])**2))
+      mu.interpolate(mu_exp)
+
+    else:
+      raise ValueError("domain_geo not recognized")
+
+  else:
+    raise ValueError("mu_expression not recognized")
+
+  # Bilinear form (lhs) and linear form (rhs)
+  a  = fd.inner(mu_exp * fd.grad(u), fd.grad(v)) * fd.dx
+  L  = fd.inner(f, v) * fd.dx
+
+  # Solve the problem
+  uh = fd.Function(CG1)
+  opts={"ksp_type": "preonly", "pc_type": "lu"}
+  fd.solve(a==L, uh, bcs=[bc], solver_parameters=opts)
+
+  # Compute the shear stress
+  tau = mu_exp*fd.grad(uh)
+  tau_norm2 = fd.project(fd.sqrt(fd.inner(tau,tau)), DG0)
+
+  # Compute the wall shear stress
+  n = fd.FacetNormal(mesh)
+  Wss = (fd.inner(tau,n) * fd.ds if flag_gmsh == False else fd.inner(tau,n) * fd.ds(0))
+  # print(f'Wall shear stress: {fd.assemble(Wss)}')
+
+  # Computing some norms
+  # Using firedrake functions
+  uh_L2 = fd.norm(uh, 'L2')
+  uh_H1 = fd.norm(uh, 'H1')
+
+  # Programming manually
+  L2_norm = np.sqrt(fd.assemble(fd.inner(uh,uh)*fd.dx))
+  # H1_norm = np.sqrt(fd.assemble((fd.inner(uh,uh) + fd.inner(fd.grad(uh),fd.grad(uh)))*fd.dx))
+  H1_norm = np.sqrt(fd.assemble((fd.inner(uh,uh) + uh.dx(0)**2 + uh.dx(1)**2)*fd.dx))
+
+  return uh, mu, tau_norm2 , Wss, uh_L2, uh_H1, L2_norm, H1_norm
 
 
-def mu_var(x):
-    # Eq. (1.36): pico gaussiano no centro do domínio
-    return 0.01 + fd.exp(-100.0 * ((x[0] - 0.5) ** 2 + (x[1] - 0.5) ** 2))
-
-
-def solve_duct(N, mu_fun, quad=False, degree=1):
-    msh = fd.RectangleMesh(N, N, 1.0, 1.0, quadrilateral=quad)
-    V = fd.FunctionSpace(msh, "CG", degree)
-    u, v = fd.TrialFunction(V), fd.TestFunction(V)
-    x = fd.SpatialCoordinate(msh)
-    mu = mu_fun(x)
-    f = fd.Constant(1.0)
-    a = fd.inner(mu * fd.grad(u), fd.grad(v)) * fd.dx
-    L = f * v * fd.dx
-    bc = fd.DirichletBC(V, 0.0, "on_boundary")
-    ud = fd.Function(V, name="u")
-    fd.solve(a == L, ud, bcs=bc, solver_parameters={"ksp_type": "preonly", "pc_type": "lu"})
-
-    tau = mu * fd.grad(ud)
-    Vstress = fd.FunctionSpace(msh, "DG", 0)
-    tau_mag = fd.Function(Vstress, name="|tau|").interpolate(fd.sqrt(fd.dot(tau, tau)))
-    n = fd.FacetNormal(msh)
-    Wss = fd.assemble(fd.inner(tau, n) * fd.ds)
-    return dict(msh=msh, u=ud, tau=tau_mag, Wss=Wss, mu=mu,
-                umax=ud.dat.data_ro.max(), ndof=V.dim())
+def solve_duct(N, mu_expression, quad=False):
+    """Resolve com a solver_poisson numa malha N x N e reúne o que é usado abaixo."""
+    mesh = fd.RectangleMesh(N, N, 1, 1, quadrilateral=quad)
+    uh, mu, tau_norm2, Wss, *normas = solver_poisson(mesh, 'square', mu_expression)
+    return dict(u=uh, mu=mu, tau=tau_norm2, Wss=fd.assemble(Wss),
+                umax=uh.dat.data_ro.max(), ndof=uh.function_space().dim())
 
 
 # %% [markdown]
 # ### Item 2: $\mu$ constante × $\mu(\mathbf x)$ (malha $64\times 64$, triângulos)
 
 # %%
-r_c = solve_duct(64, mu_const)
-r_v = solve_duct(64, mu_var)
+r_c = solve_duct(64, 'constant')
+r_v = solve_duct(64, 'gaussian')
 print(f"mu = 1     : max u = {r_c['umax']:.6f}   W_ss = {r_c['Wss']:.6f}")
 print(f"mu = mu(x) : max u = {r_v['umax']:.6f}   W_ss = {r_v['Wss']:.6f}")
 
 fig, axs = plt.subplots(1, 3, figsize=(15, 4.2))
-Q0 = fd.FunctionSpace(r_v["msh"], "CG", 1)
-muf = fd.Function(Q0).interpolate(r_v["mu"])
-for ax, fun, tit in zip(axs, [muf, r_c["u"], r_v["u"]],
+for ax, fun, tit in zip(axs, [r_v["mu"], r_c["u"], r_v["u"]],
                         [r"$\mu(\mathbf{x})$", r"$u_h$, $\mu=1$", r"$u_h$, $\mu(\mathbf{x})$"]):
     c = tripcolor(fun, axes=ax, cmap="viridis")
     fig.colorbar(c, ax=ax)
@@ -132,7 +184,7 @@ VTKFile("paraview/u_mu_var.pvd").write(r_v["u"])
 rows = []
 for quad in (False, True):
     for N in (16, 32, 64, 128):
-        r = solve_duct(N, mu_var, quad=quad)
+        r = solve_duct(N, 'gaussian', quad=quad)
         rows.append((("quad" if quad else "tri"), N, r["ndof"], r["umax"], r["Wss"]))
 print(f"{'célula':6s} {'N':>4s} {'GL':>7s} {'max u_h':>12s} {'W_ss':>12s} {'|W_ss+1|':>10s}")
 for c, N, nd, um, w in rows:
@@ -142,7 +194,7 @@ for c, N, nd, um, w in rows:
 fig, axs = plt.subplots(2, 4, figsize=(16, 7.5))
 for i, quad in enumerate((False, True)):
     for j, N in enumerate((16, 32, 64, 128)):
-        r = solve_duct(N, mu_var, quad=quad)
+        r = solve_duct(N, 'gaussian', quad=quad)
         ax = axs[i, j]
         tripcolor(r["u"], axes=ax, cmap="viridis", vmin=0, vmax=6.3)
         ax.set_title(f"{'quadriláteros' if quad else 'triângulos'} {N}x{N}")
@@ -155,7 +207,7 @@ xs = np.linspace(0, 1, 401)
 fig, ax = plt.subplots(figsize=(7, 4))
 for quad, ls in ((False, "-"), (True, "--")):
     for N in (16, 32, 128):
-        r = solve_duct(N, mu_var, quad=quad)
+        r = solve_duct(N, 'gaussian', quad=quad)
         ax.plot(xs, [r["u"].at((xx, 0.5)) for xx in xs], ls, label=f"{'quad' if quad else 'tri'} {N}")
 ax.set_xlabel("x (y = 0,5)"); ax.set_ylabel("$u_h$"); ax.legend(ncol=2); ax.grid(alpha=.3)
 fig.tight_layout(); fig.savefig("figuras/ex01_corte.png", dpi=130)
@@ -179,7 +231,7 @@ plt.show()
 # ### Item 4: tensão cisalhante e tensão total na parede
 
 # %%
-r = solve_duct(128, mu_var)
+r = solve_duct(128, 'gaussian')
 fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
 c = tripcolor(r["u"], axes=axs[0], cmap="viridis"); fig.colorbar(c, ax=axs[0]); axs[0].set_title("$u_h$")
 c = tripcolor(r["tau"], axes=axs[1], cmap="inferno"); fig.colorbar(c, ax=axs[1])

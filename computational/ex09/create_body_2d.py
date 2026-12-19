@@ -1,12 +1,21 @@
+"""Exercício 9: malha 2D do professor (`codigos-professor/create_body_2d.py`), com o tamanho `lc` como argumento."""
+import os
 import gmsh
 import numpy as np
+import firedrake as fd
 
-def CreateMeshBody():
+def CreateMeshBody(lc=0.05):
+
+    # malhas já geradas são reaproveitadas
+    fname = f"malhas/corpo2d_{lc:g}.msh"
+    tags = {'bottom': 200, 'top': 300}
+    if os.path.exists(fname):
+        return fd.Mesh(fname), tags
+    os.makedirs("malhas", exist_ok=True)
 
     gmsh.initialize()
+    gmsh.option.setNumber("General.Terminal", 0)
 
-    lc = 0.05
-    
     Db   = 0.4
     Hb   = 0.4
     Hp   = 6*Hb
@@ -56,11 +65,9 @@ def CreateMeshBody():
     gmsh.option.setNumber("Mesh.Algorithm", 6)
     gmsh.model.mesh.generate(2)
 
-    gmsh.write("corpo.msh")
+    gmsh.write(fname)
     gmsh.finalize()
 
-    tags = {'bottom': 200, 'top': 300}
-
-    mesh = fd.Mesh("corpo.msh")
+    mesh = fd.Mesh(fname)
 
     return mesh, tags

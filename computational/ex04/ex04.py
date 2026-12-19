@@ -11,7 +11,7 @@
 # $\int_\Omega\mu\nabla u_h\cdot\nabla v_h+\int_{\Gamma_t\cup\Gamma_b}\gamma u_hv_h=\int_\Omega fv_h+\int_{\Gamma_t}h_tv_h+\int_{\Gamma_b}h_bv_h$
 # para todo $v_h\in V_{h0}$.
 #
-# O código está em `furos.py`, a partir do esqueleto `variants_poisson.py` (cópia nesta pasta). O item 7 (3D) é
+# O código está em `variants_poisson.py`, que é o script do professor com as lacunas preenchidas (original em `codigos-professor/`). O item 7 (3D) é
 # **opcional** e não foi feito.
 
 # %%
@@ -24,12 +24,12 @@ import matplotlib.pyplot as plt
 import firedrake as fd
 from firedrake.output import VTKFile
 from firedrake.pyplot import tripcolor, tricontour, triplot
-from furos import generate_mesh, solve, Lx, Ly, centers, radii, top_wall, bottom_wall
+from variants_poisson import GenerateMesh, SolvePoisson, Lx, Ly, centers, radii, top_wall, bottom_wall
 
 os.makedirs("figuras", exist_ok=True)
 os.makedirs("paraview", exist_ok=True)
 
-mesh = generate_mesh(0.01)
+mesh = GenerateMesh(0.01)
 print("triângulos:", mesh.num_cells(), "  vértices:", mesh.num_vertices())
 fig, ax = plt.subplots(figsize=(5, 5))
 triplot(mesh, axes=ax, interior_kw={"linewidth": 0.2}, boundary_kw={"linewidth": 1.0})
@@ -58,13 +58,13 @@ fig.tight_layout(); fig.savefig("figuras/ex04_malha.png", dpi=130); plt.show()
 # %%
 Tbar = json.load(open("../ex03/temperaturas_medias.json"))["situacao1_muB1e4_lc0.025"]
 print("u_i =", Tbar)
-u_g0 = solve(mesh, gamma=0.0, f=0.0, uleft=100.0, uright=1.0, ui=Tbar, ht=1.0, hb=1.0)
+u_g0 = SolvePoisson(mesh, gamma=0.0, f=0.0, uleft=100.0, uright=1.0, ui=Tbar, ht=1.0, hb=1.0)
 VTKFile("paraview/item2_gamma0.pvd").write(u_g0)
 
 # solução do Ex. 3 (inclusões quase isotérmicas, paredes adiabáticas) para comparação
 import sys
 sys.path.insert(0, "../ex03")
-from inclusoes import generate_mesh as mesh_inc, solve as solve_inc
+from inclusions_poisson import GenerateMesh as mesh_inc, SolvePoisson as solve_inc
 r3 = solve_inc(mesh_inc(0.025), muA=1.0, muB=1e4, f=0.0, uleft=100.0, uright=1.0)
 
 fig, axs = plt.subplots(1, 3, figsize=(16, 4.6))
@@ -97,7 +97,7 @@ fig.tight_layout(); fig.savefig("figuras/ex04_item2.png", dpi=120); plt.show()
 # ## 3. Mesmo caso com $\gamma=1$
 
 # %%
-u_g1 = solve(mesh, gamma=1.0, f=0.0, uleft=100.0, uright=1.0, ui=Tbar, ht=1.0, hb=1.0)
+u_g1 = SolvePoisson(mesh, gamma=1.0, f=0.0, uleft=100.0, uright=1.0, ui=Tbar, ht=1.0, hb=1.0)
 VTKFile("paraview/item3_gamma1.pvd").write(u_g1)
 fig, axs = plt.subplots(1, 2, figsize=(11, 4.6))
 for ax, u, t in ((axs[0], u_g0, r"$\gamma=0$"), (axs[1], u_g1, r"$\gamma=1$")):
@@ -125,7 +125,7 @@ def continuation(uleft, uright, fname):
     out = VTKFile(fname)
     sols = []
     for gam in gams:
-        uh = solve(mesh, gamma=gam, f=0.0, uleft=uleft, uright=uright, ui=Tbar,
+        uh = SolvePoisson(mesh, gamma=gam, f=0.0, uleft=uleft, uright=uright, ui=Tbar,
                    ht=gam * uleft, hb=gam * uleft)
         out.write(uh, time=gam)
         sols.append(uh)
@@ -218,7 +218,7 @@ def gfunc(x, i):
     theta = fd.atan2(x[1] - yc, x[0] - xc)
     return 0.1 * fd.sin((i + 2) * theta) ** 2
 
-u6 = solve(mesh, gamma=0.0, f=0.0, uleft=0.0, uright=0.0, ui=gfunc,
+u6 = SolvePoisson(mesh, gamma=0.0, f=0.0, uleft=0.0, uright=0.0, ui=gfunc,
            ht=lambda x: 0.2 * x[0] * (Lx - x[0]), hb=lambda x: 0.2 * x[0] * (Lx - x[0]))
 VTKFile("paraview/item6.pvd").write(u6)
 fig, axs = plt.subplots(1, 2, figsize=(12, 5))
